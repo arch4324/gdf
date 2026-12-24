@@ -85,9 +85,6 @@ edit("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
 '''    protected void readAdditionalSaveData(CompoundTag tag) {''',
 '''    public void readAdditionalSaveData(CompoundTag tag) {''')
 edit("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
-'''                ru.jujutsucraft.campaign.WorldCampaignService.onNpcConversation(serverPlayer);''',
-'''                // Story contact is counted only for sorcerer NPCs, not civilians or service vendors.''')
-edit("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
 '''                if (!id.equals("tool_vendor") && !id.equals("contract_board")) {''',
 '''                if (!id.equals("tool_vendor") && !id.equals("contract_board")) {
                     if (factionId().equals("sorcerer")) ru.jujutsucraft.campaign.WorldCampaignService.onNpcConversation(serverPlayer);''')

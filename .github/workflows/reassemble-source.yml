@@ -2,14 +2,19 @@ name: Reassemble JUJUTSU CRAFT source
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/reassemble-source.yml"
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
   reassemble:
-    name: Reassemble and verify source archive
+    name: Reassemble, verify, and publish source archive
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -64,10 +69,19 @@ jobs:
           unzip -tq JUJUTSU_CRAFT_REBUILT.zip
           sha256sum JUJUTSU_CRAFT_REBUILT.zip
 
-      - name: Upload reconstructed source archive
+      - name: Upload reconstructed source archive as a temporary Actions artifact
         uses: actions/upload-artifact@v4
         with:
           name: jujutsu-craft-source-reassembled
           path: JUJUTSU_CRAFT_REBUILT.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish permanent ZIP to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload source-132mb JUJUTSU_CRAFT_REBUILT.zip \
+            --repo "${GITHUB_REPOSITORY}" \
+            --clobber

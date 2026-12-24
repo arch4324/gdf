@@ -99,4 +99,42 @@ replace("tools/validate_npc_traits.py",
         '"living.setSecondsOnFire(3)" in source',
         '"living.setRemainingFireTicks(60)" in source')
 
+
+# Second compile pass: align predicates and screen/GeckoLib hooks with 1.21.1 APIs.
+replace("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java",
+        "renderBackground(g);", "renderBackground(g, mouseX, mouseY, partialTick);")
+replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
+        "new NearestAttackableTargetGoal<Monster>(this, Monster.class, 10, true, false, target -> validTarget(target))",
+        "new NearestAttackableTargetGoal<LivingEntity>(this, Monster.class, 10, true, false, target -> target instanceof Monster && validTarget(target))")
+replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
+        "new NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class, 10, true, false, target -> isHostileNpc(target))",
+        "new NearestAttackableTargetGoal<LivingEntity>(this, SorcererNpc.class, 10, true, false, target -> target instanceof SorcererNpc npc && isHostileNpc(npc))")
+replace("src/main/java/ru/jujutsucraft/items/CursedToolItem.java",
+        "void createRenderer(Consumer<GeoRenderProvider> consumer)",
+        "void createGeoRenderer(Consumer<GeoRenderProvider> consumer)")
+
+# The NPC target predicate is typed as LivingEntity by Minecraft's target goal API.
+replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
+        "candidate -> candidate != this && !candidate.isCivilian() && !candidate.variantId().equals(\"tool_vendor\")",
+        "candidate -> candidate instanceof SorcererNpc npc && npc != this && !npc.isCivilian() && !npc.variantId().equals(\"tool_vendor\")")
+replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
+        '!candidate.variantId().equals("contract_board") && !candidate.factionId().equals(factionId())',
+        '!npc.variantId().equals("contract_board") && !npc.factionId().equals(factionId())')
+
+# TamableAnimal requires this factory even when shikigami are not breedable.
+shikigami = root / "src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java"
+sh_text = shikigami.read_text(encoding="utf-8")
+if "getBreedOffspring(ServerLevel" not in sh_text:
+    marker = "\\n}"
+    if not sh_text.endswith(marker):
+        raise SystemExit("Unexpected ShikigamiEntity class ending; refusing to inject offspring method")
+    sh_text = sh_text[:-2] + """
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
+        return null;
+    }
+}
+"""
+    shikigami.write_text(sh_text, encoding="utf-8")
+
 print("Stage 11 compile-repair patch applied.")

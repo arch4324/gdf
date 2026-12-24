@@ -129,16 +129,15 @@ replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
 shikigami = root / "src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java"
 sh_text = shikigami.read_text(encoding="utf-8")
 if "getBreedOffspring(ServerLevel" not in sh_text:
-    marker = "\\n}"
-    if not sh_text.endswith(marker):
-        raise SystemExit("Unexpected ShikigamiEntity class ending; refusing to inject offspring method")
-    sh_text = sh_text[:-2] + """
+    class_end = sh_text.rfind("}")
+    if class_end < 0:
+        raise SystemExit("ShikigamiEntity has no closing class brace")
+    sh_text = sh_text[:class_end] + """
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         return null;
     }
-}
-"""
+""" + sh_text[class_end:]
     shikigami.write_text(sh_text, encoding="utf-8")
 
 print("Stage 11 compile-repair patch applied.")

@@ -1,0 +1,82 @@
+name: JUJUTSU CRAFT — Stage 11 autonomous phase 1
+
+on:
+  push:
+    branches:
+      - stage-11-autonomous-phase1
+    paths:
+      - ".github/workflows/stage-11-autonomous-phase1.yml"
+      - "tools/**"
+      - "docs/**"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  assemble-preflight-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install asset validation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check "Pillow>=10,<13"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Download successful Stage 10 source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51660475909 --repo "${GITHUB_REPOSITORY}" \
+            --name jujutsu-craft-stage-10-world-campaign --dir stage10-artifact
+          test -s stage10-artifact/JUJUTSU_CRAFT_STAGE_10_WORLD_CAMPAIGN.zip
+      - name: Prepare source and fix GeckoLib package
+        run: |
+          set -euo pipefail
+          mkdir source
+          unzip -q stage10-artifact/JUJUTSU_CRAFT_STAGE_10_WORLD_CAMPAIGN.zip -d source
+          PROJECT=source/JUJUTSU_CRAFT_V1_0
+          sed -i 's/import software\\.bernie\\.geckolib\\.renderer\\.GeoRenderProvider;/import software.bernie.geckolib.animatable.client.GeoRenderProvider;/' "$PROJECT/src/main/java/ru/jujutsucraft/items/CursedToolItem.java"
+          grep -q 'animatable.client.GeoRenderProvider' "$PROJECT/src/main/java/ru/jujutsucraft/items/CursedToolItem.java"
+      - name: Run full static preflight
+        working-directory: source/JUJUTSU_CRAFT_V1_0
+        run: |
+          set -euo pipefail
+          python tools/preflight.py | tee ../../JUJUTSU_CRAFT_STAGE_11_PHASE_1_PREFLIGHT.txt
+          grep -q "All static checks passed" ../../JUJUTSU_CRAFT_STAGE_11_PHASE_1_PREFLIGHT.txt
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.5"
+      - name: Compile and package mod
+        working-directory: source/JUJUTSU_CRAFT_V1_0
+        run: gradle --no-daemon clean build
+      - name: Assemble source archive
+        if: always()
+        run: |
+          set -euo pipefail
+          cd source
+          zip -qr ../JUJUTSU_CRAFT_STAGE_11_AUTONOMOUS_PHASE1.zip JUJUTSU_CRAFT_V1_0 -x 'JUJUTSU_CRAFT_V1_0/build/*' 'JUJUTSU_CRAFT_V1_0/.gradle/*'
+          cd ..
+          unzip -tq JUJUTSU_CRAFT_STAGE_11_AUTONOMOUS_PHASE1.zip
+          sha256sum JUJUTSU_CRAFT_STAGE_11_AUTONOMOUS_PHASE1.zip > JUJUTSU_CRAFT_STAGE_11_AUTONOMOUS_PHASE1_SHA256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jujutsu-craft-stage-11-autonomous-phase1
+          path: |
+            JUJUTSU_CRAFT_STAGE_11_AUTONOMOUS_PHASE1.zip
+            JUJUTSU_CRAFT_STAGE_11_AUTONOMOUS_PHASE1_SHA256.txt
+            JUJUTSU_CRAFT_STAGE_11_PHASE_1_PREFLIGHT.txt
+            source/JUJUTSU_CRAFT_V1_0/build/libs/*.jar
+            source/JUJUTSU_CRAFT_V1_0/build/reports/problems/problems-report.html
+          if-no-files-found: warn
+          retention-days: 90

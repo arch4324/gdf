@@ -113,6 +113,10 @@ replace("src/main/java/ru/jujutsucraft/items/CursedToolItem.java",
         "void createRenderer(Consumer<GeoRenderProvider> consumer)",
         "void createGeoRenderer(Consumer<GeoRenderProvider> consumer)")
 
+replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
+        "import net.minecraft.server.level.ServerLevel;",
+        "import net.minecraft.server.level.ServerLevel;\nimport net.minecraft.world.entity.AgeableMob;")
+
 # The NPC target predicate is typed as LivingEntity by Minecraft's target goal API.
 replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
         "candidate -> candidate != this && !candidate.isCivilian() && !candidate.variantId().equals(\"tool_vendor\")",

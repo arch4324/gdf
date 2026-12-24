@@ -8,7 +8,10 @@ on:
       - "docs/WORLD_CAMPAIGN_AND_CINEMATICS_RU.md"
       - "docs/CHARACTER_PROGRESSION_AND_TRAITS_RU.md"
       - "docs/catalogs/world_campaign.json"
+      - "src/main/java/**"
       - "tools/validate_world_campaign.py"
+      - "tools/validate_world_campaign_runtime.py"
+      - "tools/apply_stage10_runtime.py"
       - ".github/workflows/stage-10-world-campaign.yml"
 
 permissions:
@@ -47,6 +50,8 @@ jobs:
           cp docs/CHARACTER_PROGRESSION_AND_TRAITS_RU.md "$PROJECT/docs/"
           cp docs/catalogs/world_campaign.json "$PROJECT/docs/catalogs/"
           cp tools/validate_world_campaign.py "$PROJECT/tools/"
+          cp tools/validate_world_campaign_runtime.py "$PROJECT/tools/"
+          python tools/apply_stage10_runtime.py "$PROJECT"
       - name: Run full static preflight
         working-directory: source/JUJUTSU_CRAFT_V1_0
         run: |

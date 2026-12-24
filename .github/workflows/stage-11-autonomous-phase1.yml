@@ -44,13 +44,10 @@ jobs:
           mkdir source
           unzip -q stage10-artifact/JUJUTSU_CRAFT_STAGE_10_WORLD_CAMPAIGN.zip -d source
           PROJECT=source/JUJUTSU_CRAFT_V1_0
-          python - <<'PY'
-          from pathlib import Path
-          p = Path("source/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/items/CursedToolItem.java")
-          s = p.read_text(encoding="utf-8")
-          s = s.replace("import software.bernie.geckolib.renderer.GeoRenderProvider;", "import software.bernie.geckolib.animatable.client.GeoRenderProvider;")
-          p.write_text(s, encoding="utf-8")
-          PY
+          base64 -d artifacts/STAGE_11_PHASE1_APPLIER.zip.b64 > stage11-applier.zip
+          mkdir stage11-applier
+          unzip -q stage11-applier.zip -d stage11-applier
+          python stage11-applier/tools/apply_stage11_phase1.py "$PROJECT"
           grep -q 'animatable.client.GeoRenderProvider' "$PROJECT/src/main/java/ru/jujutsucraft/items/CursedToolItem.java"
       - name: Run full static preflight
         working-directory: source/JUJUTSU_CRAFT_V1_0

@@ -58,7 +58,9 @@ jobs:
           cd JUJUTSU_CRAFT_V1_0
           python tools/preflight.py | tee ../../JUJUTSU_CRAFT_STAGE_01_05_PREFLIGHT.txt
           cd ../..
-          zip -qr JUJUTSU_CRAFT_STAGE_01_05.zip source/JUJUTSU_CRAFT_V1_0
+          cd source
+          zip -qr ../JUJUTSU_CRAFT_STAGE_01_05.zip JUJUTSU_CRAFT_V1_0
+          cd ..
           unzip -tq JUJUTSU_CRAFT_STAGE_01_05.zip
           sha256sum JUJUTSU_CRAFT_STAGE_01_05.zip | tee JUJUTSU_CRAFT_STAGE_01_05_SHA256.txt
           grep -q "Passed: 28/28" JUJUTSU_CRAFT_STAGE_01_05_PREFLIGHT.txt

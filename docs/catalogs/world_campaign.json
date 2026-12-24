@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "campaign_id": "jujutsu_world_chronicle",
+  "title": {
+    "ru": "Хроника проклятого мира",
+    "en": "Cursed World Chronicle"
+  },
+  "scope": "WORLD_SHARED",
+  "progression_owner": "OVERWORLD_SAVED_DATA",
+  "late_join_policy": "RECAP_CURRENT_STATE_NO_REPLAY",
+  "cinematic_policy": {
+    "broadcast": "ALL_ONLINE_PLAYERS",
+    "skip": "LOCAL_PLAYER_ONLY",
+    "disconnect": "RESUME_FROM_CURRENT_WORLD_STATE",
+    "camera_restore_required": true,
+    "subtitle_fallback_required": true
+  },
+  "chapters": [
+    {
+      "id": "prologue",
+      "title": {
+        "ru": "Первые проклятия",
+        "en": "First Curses"
+      },
+      "order": 0,
+      "events": [
+        "world_awakening",
+        "first_sorcerer_contact"
+      ]
+    },
+    {
+      "id": "shibuya",
+      "title": {
+        "ru": "Инцидент в Сибуе",
+        "en": "Shibuya Incident"
+      },
+      "order": 1,
+      "events": [
+        "shibuya_blackout",
+        "gojo_sealed",
+        "shibuya_aftermath"
+      ]
+    },
+    {
+      "id": "interlude",
+      "title": {
+        "ru": "Последствия",
+        "en": "Aftermath"
+      },
+      "order": 2,
+      "events": [
+        "recovery_and_preparation"
+      ]
+    },
+    {
+      "id": "shinjuku",
+      "title": {
+        "ru": "Разборка в Синдзюку",
+        "en": "Shinjuku Showdown"
+      },
+      "order": 3,
+      "events": [
+        "shinjuku_gathering",
+        "gojo_returns",
+        "strongest_curse_revealed",
+        "shinjuku_final_operation",
+        "shinjuku_aftermath"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "world_awakening",
+      "chapter": "prologue",
+      "order": 0,
+      "trigger": "WORLD_INITIALIZED",
+      "world_flag": "prologue_started",
+      "cinematic": "opening_manga_panels",
+      "duration_ticks": 180,
+      "camera_target": "player_focus",
+      "voice_event": "jujutsucraft:chronicle_narrator_awakening",
+      "lines": [
+        {
+          "ru": "Когда страх обретает форму, рождаются проклятия.",
+          "en": "When fear takes form, curses are born."
+        }
+      ],
+      "recap": {
+        "ru": "Проклятия начали проявляться по всему миру.",
+        "en": "Curses have begun appearing across the world."
+      }
+    },
+    {
+      "id": "first_sorcerer_contact",
+      "chapter": "prologue",
+      "order": 1,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:first_contact",
+      "world_flag": "first_contact_complete",
+      "cinematic": "manga_title_card",
+      "duration_ticks": 140,
+      "camera_target": "nearest_sorcerer_npc",
+      "voice_event": "jujutsucraft:chronicle_narrator_sorcerers",
+      "lines": [
+        {
+          "ru": "Те, кто видит проклятия, больше не могут оставаться в стороне.",
+          "en": "Those who can see curses can no longer stand aside."
+        }
+      ],
+      "recap": {
+        "ru": "Маги начали объединяться против проклятий.",
+        "en": "Sorcerers have begun to unite against curses."
+      }
+    },
+    {
+      "id": "shibuya_blackout",
+      "chapter": "shibuya",
+      "order": 0,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:shibuya_barrier_network",
+      "world_flag": "shibuya_incident_started",
+      "cinematic": "shibuya_blackout_panels",
+      "duration_ticks": 220,
+      "camera_target": "shibuya_center",
+      "voice_event": "jujutsucraft:chronicle_narrator_shibuya",
+      "lines": [
+        {
+          "ru": "Сибуя погружается во тьму. Граница между людьми и проклятиями исчезает.",
+          "en": "Shibuya falls into darkness. The boundary between people and curses begins to vanish."
+        }
+      ],
+      "recap": {
+        "ru": "В Сибуе начался масштабный инцидент. Район находится в опасности.",
+        "en": "A major incident has begun in Shibuya. The district is in danger."
+      }
+    },
+    {
+      "id": "gojo_sealed",
+      "chapter": "shibuya",
+      "order": 1,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:prison_realm_sequence",
+      "world_flag": "gojo_sealed",
+      "cinematic": "prison_realm_reveal",
+      "duration_ticks": 200,
+      "camera_target": "gojo_npc_or_fallback_panel",
+      "voice_event": "jujutsucraft:chronicle_narrator_sealed",
+      "lines": [
+        {
+          "ru": "Сильнейший маг исчез с поля боя. Теперь исход Сибуи зависит от остальных.",
+          "en": "The strongest sorcerer has vanished from the battlefield. Shibuya now rests in the hands of the others."
+        }
+      ],
+      "recap": {
+        "ru": "Годжо запечатан. Его освобождение стало общей целью магов.",
+        "en": "Gojo is sealed. Freeing him has become the sorcerers' shared objective."
+      }
+    },
+    {
+      "id": "shibuya_aftermath",
+      "chapter": "shibuya",
+      "order": 2,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:shibuya_resolution",
+      "world_flag": "shibuya_resolved",
+      "cinematic": "ruined_city_panorama",
+      "duration_ticks": 180,
+      "camera_target": "shibuya_center",
+      "voice_event": "jujutsucraft:chronicle_narrator_aftermath",
+      "lines": [
+        {
+          "ru": "Сибуя пережила ночь, но мир магов уже не станет прежним.",
+          "en": "Shibuya survived the night, but the jujutsu world will never be the same."
+        }
+      ],
+      "recap": {
+        "ru": "Инцидент завершён. Мир вступил в период последствий.",
+        "en": "The incident is over. The world has entered a period of aftermath."
+      }
+    },
+    {
+      "id": "recovery_and_preparation",
+      "chapter": "interlude",
+      "order": 0,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:shinjuku_preparations",
+      "world_flag": "shinjuku_prepared",
+      "cinematic": "strategy_manga_panels",
+      "duration_ticks": 160,
+      "camera_target": "sorcerer_gathering",
+      "voice_event": "jujutsucraft:chronicle_narrator_preparation",
+      "lines": [
+        {
+          "ru": "Пока мир залечивает раны, маги готовятся к решающему столкновению.",
+          "en": "As the world tends to its wounds, the sorcerers prepare for the decisive confrontation."
+        }
+      ],
+      "recap": {
+        "ru": "Началась подготовка к решающей битве.",
+        "en": "Preparations for the decisive battle have begun."
+      }
+    },
+    {
+      "id": "shinjuku_gathering",
+      "chapter": "shinjuku",
+      "order": 0,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:shinjuku_rally",
+      "world_flag": "shinjuku_showdown_started",
+      "cinematic": "shinjuku_wide_panels",
+      "duration_ticks": 190,
+      "camera_target": "shinjuku_battlefield",
+      "voice_event": "jujutsucraft:chronicle_narrator_shinjuku",
+      "lines": [
+        {
+          "ru": "Все пути ведут в Синдзюку. На кону — будущее мира.",
+          "en": "Every road leads to Shinjuku. The future of the world is at stake."
+        }
+      ],
+      "recap": {
+        "ru": "Началось противостояние в Синдзюку.",
+        "en": "The Shinjuku confrontation has begun."
+      }
+    },
+    {
+      "id": "gojo_returns",
+      "chapter": "shinjuku",
+      "order": 1,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:gojo_freed",
+      "world_flag": "gojo_returned",
+      "cinematic": "gojo_return_reveal",
+      "duration_ticks": 210,
+      "camera_target": "gojo_npc_or_fallback_panel",
+      "voice_event": "jujutsucraft:chronicle_narrator_return",
+      "lines": [
+        {
+          "ru": "Запечатанная эпоха закончилась. Сильнейший маг возвращается на поле боя.",
+          "en": "The sealed era is over. The strongest sorcerer returns to the battlefield."
+        }
+      ],
+      "recap": {
+        "ru": "Годжо освобождён и вернулся в мировую битву.",
+        "en": "Gojo has been freed and returned to the world battle."
+      }
+    },
+    {
+      "id": "strongest_curse_revealed",
+      "chapter": "shinjuku",
+      "order": 2,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:sukuna_revealed",
+      "world_flag": "sukuna_showdown_active",
+      "cinematic": "sukuna_manga_reveal",
+      "duration_ticks": 230,
+      "camera_target": "sukuna_npc_or_fallback_panel",
+      "voice_event": "jujutsucraft:chronicle_narrator_sukuna",
+      "lines": [
+        {
+          "ru": "Древнее проклятое присутствие подавляет город. Перед вами — Король проклятий.",
+          "en": "An ancient cursed presence overwhelms the city. Before you stands the King of Curses."
+        }
+      ],
+      "recap": {
+        "ru": "Сукуна вступил в решающее противостояние.",
+        "en": "Sukuna has entered the decisive confrontation."
+      }
+    },
+    {
+      "id": "shinjuku_final_operation",
+      "chapter": "shinjuku",
+      "order": 3,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:final_operation_started",
+      "world_flag": "final_operation_active",
+      "cinematic": "final_operation_panels",
+      "duration_ticks": 200,
+      "camera_target": "shinjuku_battlefield",
+      "voice_event": "jujutsucraft:chronicle_narrator_final_operation",
+      "lines": [
+        {
+          "ru": "Один за другим маги вступают в бой. Последняя операция начинается.",
+          "en": "One by one, the sorcerers enter the battle. The final operation begins."
+        }
+      ],
+      "recap": {
+        "ru": "Маги начали общую финальную операцию.",
+        "en": "The sorcerers have begun their shared final operation."
+      }
+    },
+    {
+      "id": "shinjuku_aftermath",
+      "chapter": "shinjuku",
+      "order": 4,
+      "trigger": "WORLD_OBJECTIVE_COMPLETE:shinjuku_resolution",
+      "world_flag": "shinjuku_resolved",
+      "cinematic": "world_aftermath_panorama",
+      "duration_ticks": 220,
+      "camera_target": "shinjuku_battlefield",
+      "voice_event": "jujutsucraft:chronicle_narrator_ending",
+      "lines": [
+        {
+          "ru": "Битва завершена. Но история проклятого мира продолжается.",
+          "en": "The battle is over. Yet the story of the cursed world continues."
+        }
+      ],
+      "recap": {
+        "ru": "Арка Синдзюку завершена. Мир перешёл к последствиям.",
+        "en": "The Shinjuku arc is complete. The world has entered its aftermath."
+      }
+    }
+  ]
+}

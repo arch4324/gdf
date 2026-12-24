@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           base64 -d patches/STAGE_01_05.patch.gz.b64 | gzip -dc > STAGE_01_05.patch
-          echo "78f7f583783b498822d34dea242fbdebe343cae082c110d16019920c744aac69  STAGE_01_05.patch" | sha256sum -c -
+          echo "1a3438f9f3f57a8e0b7a4799df9b2ac60cf5b45ce534f08b7ce165fa4ad0c07d  STAGE_01_05.patch" | sha256sum -c -
 
       - name: Apply patch and run all static preflight checks
         run: |

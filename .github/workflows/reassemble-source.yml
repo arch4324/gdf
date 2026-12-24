@@ -85,3 +85,5 @@ jobs:
           gh release upload source-132mb JUJUTSU_CRAFT_REBUILT.zip \
             --repo "${GITHUB_REPOSITORY}" \
             --clobber
+
+# Stage 1 recovery: trigger a fresh verified source artifact from the seven release parts.

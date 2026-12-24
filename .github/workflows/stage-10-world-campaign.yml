@@ -6,6 +6,7 @@ on:
       - stage-10-world-campaign
     paths:
       - "docs/WORLD_CAMPAIGN_AND_CINEMATICS_RU.md"
+      - "docs/CHARACTER_PROGRESSION_AND_TRAITS_RU.md"
       - "docs/catalogs/world_campaign.json"
       - "tools/validate_world_campaign.py"
       - ".github/workflows/stage-10-world-campaign.yml"
@@ -43,6 +44,7 @@ jobs:
           PROJECT=source/JUJUTSU_CRAFT_V1_0
           test -d "$PROJECT"
           cp docs/WORLD_CAMPAIGN_AND_CINEMATICS_RU.md "$PROJECT/docs/"
+          cp docs/CHARACTER_PROGRESSION_AND_TRAITS_RU.md "$PROJECT/docs/"
           cp docs/catalogs/world_campaign.json "$PROJECT/docs/catalogs/"
           cp tools/validate_world_campaign.py "$PROJECT/tools/"
       - name: Run full static preflight

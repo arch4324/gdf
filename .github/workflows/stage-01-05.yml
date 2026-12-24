@@ -1,0 +1,88 @@
+name: JUJUTSU CRAFT stages 1-5 package
+
+on:
+  push:
+    branches:
+      - stage-01-05
+    paths:
+      - "patches/STAGE_01_05.patch.gz.b64"
+      - ".github/workflows/stage-01-05.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Apply stages 1-5, run preflight, and publish ZIP
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout patch and workflow
+        uses: actions/checkout@v4
+
+      - name: Prepare Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install asset validation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check "Pillow>=10,<13"
+
+      - name: Download reconstructed baseline source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download source-132mb \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern 'JUJUTSU_CRAFT_REBUILT.zip' \
+            --dir .
+          test -s JUJUTSU_CRAFT_REBUILT.zip
+
+      - name: Decode and verify the source patch
+        run: |
+          set -euo pipefail
+          base64 -d patches/STAGE_01_05.patch.gz.b64 | gzip -dc > STAGE_01_05.patch
+          echo "78f7f583783b498822d34dea242fbdebe343cae082c110d16019920c744aac69  STAGE_01_05.patch" | sha256sum -c -
+
+      - name: Apply patch and run all static preflight checks
+        run: |
+          set -euo pipefail
+          mkdir source
+          unzip -q JUJUTSU_CRAFT_REBUILT.zip -d source
+          cd source
+          patch --batch --forward -p1 < ../STAGE_01_05.patch
+          cd JUJUTSU_CRAFT_V1_0
+          python tools/preflight.py | tee ../../JUJUTSU_CRAFT_STAGE_01_05_PREFLIGHT.txt
+          cd ../..
+          zip -qr ../JUJUTSU_CRAFT_STAGE_01_05.zip JUJUTSU_CRAFT_V1_0
+          cd ..
+          unzip -tq JUJUTSU_CRAFT_STAGE_01_05.zip
+          sha256sum JUJUTSU_CRAFT_STAGE_01_05.zip | tee JUJUTSU_CRAFT_STAGE_01_05_SHA256.txt
+          grep -q "Passed: 28/28" source/../JUJUTSU_CRAFT_STAGE_01_05_PREFLIGHT.txt
+
+      - name: Upload stage package and report as Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage-01-05
+          path: |
+            JUJUTSU_CRAFT_STAGE_01_05.zip
+            JUJUTSU_CRAFT_STAGE_01_05_SHA256.txt
+            JUJUTSU_CRAFT_STAGE_01_05_PREFLIGHT.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish stage ZIP and verification files to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload source-132mb \
+            JUJUTSU_CRAFT_STAGE_01_05.zip \
+            JUJUTSU_CRAFT_STAGE_01_05_SHA256.txt \
+            JUJUTSU_CRAFT_STAGE_01_05_PREFLIGHT.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --clobber

@@ -85,10 +85,16 @@ jobs:
         with:
           gradle-version: "8.14.5"
 
-      - name: Set up Python 3
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
+
+      - name: Install preflight system and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check "Pillow>=10,<13"
 
       - name: Run project preflight
         working-directory: project/JUJUTSU_CRAFT_V1_0

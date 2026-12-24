@@ -1,0 +1,52 @@
+name: JUJUTSU CRAFT stages 6-9 source inspection
+
+on:
+  push:
+    branches:
+      - stage-06-09
+    paths:
+      - ".github/workflows/stage-06-09-inspect.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download stage 1-5 package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download source-132mb --repo "${GITHUB_REPOSITORY}" --pattern 'JUJUTSU_CRAFT_STAGE_01_05.zip' --dir .
+          test -s JUJUTSU_CRAFT_STAGE_01_05.zip
+      - name: Inspect source tree and build configuration
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, re
+          z=zipfile.ZipFile("JUJUTSU_CRAFT_STAGE_01_05.zip")
+          names=z.namelist()
+          out=[]
+          out.append("ARCHIVE ENTRIES: "+str(len(names)))
+          for n in names:
+              if n.endswith((".java",".gradle",".gradle.kts",".toml",".json",".properties",".py",".yml",".yaml")):
+                  out.append(n)
+          out.append("\\n--- SELECTED FILE CONTENTS ---")
+          keys=("build.gradle","settings.gradle","mods.toml","gradle.properties","preflight.py")
+          for n in names:
+              if any(n.endswith(k) for k in keys):
+                  out.append("\\n===== "+n+" =====")
+                  try: out.append(z.read(n).decode("utf-8","replace")[:20000])
+                  except Exception as e: out.append(str(e))
+          pathlib.Path("SOURCE_INSPECTION.txt").write_text("\\n".join(out),encoding="utf-8")
+          print("\\n".join(out[:180]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-source-inspection
+          path: SOURCE_INSPECTION.txt
+          if-no-files-found: error
+          retention-days: 30

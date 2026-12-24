@@ -140,4 +140,16 @@ if "getBreedOffspring(ServerLevel" not in sh_text:
 """ + sh_text[class_end:]
     shikigami.write_text(sh_text, encoding="utf-8")
 
+
+# Keep regression checks aligned with the API-correct source shape.
+replace("tools/validate_expansion_11.py",
+        "'createRenderer' not in item",
+        "'createGeoRenderer' not in item")
+replace("tools/validate_npc_traits.py",
+        '"NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class" in source and "!candidate.factionId().equals(factionId())" in source',
+        '"NearestAttackableTargetGoal<LivingEntity>(this, SorcererNpc.class" in source and "!npc.factionId().equals(factionId())" in source')
+replace("tools/validate_social_npc_expansion.py",
+        "'!candidate.isCivilian()' in npc",
+        "'candidate instanceof SorcererNpc npc' in npc and '!npc.isCivilian()' in npc")
+
 print("Stage 11 compile-repair patch applied.")

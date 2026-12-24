@@ -39,7 +39,7 @@ public final class WorldCampaignService {
         if (next >= EVENTS.size()) return false;
         StoryEvent event = EVENTS.get(next);
         state.advanceTo(next, event.id());
-        PacketDistributor.sendToAllPlayers(new WorldCampaignPayload(event.chapter(), event.id(), event.title(),
+        PacketDistributor.sendToAllPlayers(WorldCampaignPayload.of(event.chapter(), event.id(), event.title(),
                 event.subtitle(), event.recap(), event.durationTicks(), state.revision(), true));
         server.getPlayerList().broadcastSystemMessage(Component.literal("§5[Мировая история] §d" + event.chapter() + " §f— " + event.title()), false);
         return true;
@@ -55,9 +55,9 @@ public final class WorldCampaignService {
     public static void sync(ServerPlayer player) {
         WorldCampaignData state = data(player.getServer());
         StoryEvent event = current(player.getServer());
-        if (event == null) PacketDistributor.sendToPlayer(player, new WorldCampaignPayload("","",
+        if (event == null) PacketDistributor.sendToPlayer(player, WorldCampaignPayload.of("","",
                 "ХРОНИКА ПРОКЛЯТОГО МИРА","Сюжет ещё не начался.","",0,state.revision(),false));
-        else PacketDistributor.sendToPlayer(player, new WorldCampaignPayload(event.chapter(),event.id(),
+        else PacketDistributor.sendToPlayer(player, WorldCampaignPayload.of(event.chapter(),event.id(),
                 event.title(),event.subtitle(),event.recap(),0,state.revision(),false));
     }
 }

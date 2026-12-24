@@ -8,6 +8,7 @@ on:
       - ".github/workflows/stage-11-autonomous-phase1.yml"
       - "tools/**"
       - "docs/**"
+      - "artifacts/**"
 
 permissions:
   contents: read

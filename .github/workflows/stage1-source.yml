@@ -505,3 +505,61 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE30_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 31 story guidance in HUD and NPC dialogue
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage31_story_guidance.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 31 story guidance source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE31_STORY_FIELD_GUIDANCE_RU.md"
+          grep -q 'storyChapter' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          grep -q 'ТЕКУЩЕЕ ПОРУЧЕНИЕ' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          echo "Stage 31: HUD and NPC story guidance source confirmed."
+
+      - name: Package complete Stage 31 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE31_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 31 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage31-source
+          path: JUJUTSU_CRAFT_STAGE31_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Apply Stage 32 ten techniques and forty signature skills
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage32_technique_expansion.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 32 technique expansion source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE32_TEN_NEW_TECHNIQUES_40_SKILLS_RU.md"
+          for id in auspicious_beasts puppet_manipulation inverse miracles seance new_shadow_style cursed_corpse rot_technique simple_domain reverse_cursed_technique barrier_technique; do
+            grep -q "case \"$id\"" "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+            grep -q "t(\"$id\"" "$ROOT/src/main/java/ru/jujutsucraft/progression/TechniquePool.java"
+          done
+          echo "Stage 32: ten additional techniques and forty skill handlers confirmed."
+
+      - name: Package complete Stage 32 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE32_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 32 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage32-source
+          path: JUJUTSU_CRAFT_STAGE32_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

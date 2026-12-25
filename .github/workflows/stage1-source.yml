@@ -663,12 +663,11 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="project/JUJUTSU_CRAFT_V1_0"
-          for doc in STAGE36_DOMAIN_MASTERY_RU.md STAGE37_SHIKIGAMI_BONDS_RU.md STAGE38_FACTION_REPUTATION_RANKS_RU.md STAGE39_STORY_CAMPAIGN_CHAPTERS_13_24_RU.md STAGE40_CURSED_TOOL_MASTERY_RU.md STAGE41_CE_CONTROL_TRAINING_RU.md STAGE42_DOMAIN_CLASH_RECORDS_RU.md; do
+          for doc in STAGE36_DOMAIN_MASTERY_RU.md STAGE37_SHIKIGAMI_BONDS_RU.md STAGE38_FACTION_REPUTATION_RANKS_RU.md STAGE39_STORY_CAMPAIGN_CHAPTERS_13_24_RU.md STAGE40_CHARACTER_MASTERY_RANKS_RU.md STAGE41_CE_CONTROL_TRAINING_RU.md STAGE42_DOMAIN_CLASH_RECORDS_RU.md; do
             test -s "$ROOT/docs/$doc"
           done
           grep -q 'DomainMasteryService.recordActivation' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
           grep -q 'ShikigamiBondService.recordSummon' "$ROOT/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java"
-          grep -q 'public static int toolDiscount' "$ROOT/src/main/java/ru/jujutsucraft/reputation/ReputationService.java"
           test "$(grep -c 'new Mission(' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java")" -eq 24
           grep -q 'CharacterMasteryService.rankName' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           grep -q 'CursedEnergyControlService.recordSpend' "$ROOT/src/main/java/ru/jujutsucraft/energy/CursedEnergyService.java"

@@ -11,13 +11,14 @@ import tempfile
 from pathlib import Path
 
 PATCH_PARTS = (
-    ".github/patches/stage15_16.part1.b64",
-    ".github/patches/stage15_16.part2.b64",
-    ".github/patches/stage15_16.part3.b64",
-    ".github/patches/stage15_16.part4.b64",
-    ".github/patches/stage15_16.part5.b64",
+    ".github/patches/v2/stage15_16.part1.b64",
+    ".github/patches/v2/stage15_16.part2.b64",
+    ".github/patches/v2/stage15_16.part3.b64",
+    ".github/patches/v2/stage15_16.part4.b64",
+    ".github/patches/v2/stage15_16.part5.b64",
+    ".github/patches/v2/stage15_16.part6.b64",
 )
-EXPECTED_PATCH_SHA256 = "2943f7e425b27fb778093ad293273e62659ea526fb0ae56651280b11d6062fb3"
+EXPECTED_PATCH_SHA256 = "81cfd541ab68dc85b7f69a71018d806fe1d3c8c41c2d297c2c0ba41f883e55b3"
 
 def main() -> int:
     if len(sys.argv) != 2:

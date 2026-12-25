@@ -206,3 +206,31 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE20_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 21 persistent weighted world encounters
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage21_world_encounters.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 21 world encounter source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE21_PERSISTENT_WEIGHTED_WORLD_ENCOUNTERS_RU.md"
+          grep -q '"world_event_ready_at"' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
+          grep -q '"world_event_last_id"' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
+          echo "Stage 21 persistent encounter source integration confirmed."
+
+      - name: Package complete Stage 21 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE21_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 21 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage21-source
+          path: JUJUTSU_CRAFT_STAGE21_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

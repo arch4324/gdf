@@ -98,7 +98,8 @@ jobs:
 
       - name: Install preflight system and Python dependencies
         run: |
-          command -v ffprobe
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install --disable-pip-version-check "Pillow>=10,<13"
 
       - name: Run project preflight

@@ -623,3 +623,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE34_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 35 character-specific passive profiles
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage35_character_passives.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 35 character passive source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE35_CHARACTER_PASSIVES_RU.md"
+          grep -q 'CharacterPassiveService.tick' "$ROOT/src/main/java/ru/jujutsucraft/events/GameEvents.java"
+          grep -q 'Пассивная особенность:' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'case "yuji"' "$ROOT/src/main/java/ru/jujutsucraft/characters/CharacterPassiveService.java"
+          grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/characters/CharacterPassiveService.java"
+          echo "Stage 35: character passive profiles and B-menu description confirmed."
+
+      - name: Package complete Stage 35 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE35_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 35 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage35-source
+          path: JUJUTSU_CRAFT_STAGE35_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -184,7 +184,10 @@ rep("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java",
                 for (int slot = 1; slot <= 4; slot++) {
                     int cd = ClientSorcererData.abilityCooldowns[slot - 1];
                     String marker = slot == ClientSorcererData.selectedAbility ? "▶ " : "  ";
-                    line(g, marker + "Навык " + slot + "  |  CE " + ClientSorcererData.abilityCosts[slot - 1] + "  |  КД " + String.format(java.util.Locale.ROOT, "%.1f", cd / 20.0) + "с", left, y, slot == ClientSorcererData.selectedAbility ? 0xFFFFD98A : 0xFFFFFFFF); y += 16;
+                    line(g, marker + "Навык " + slot + "  |  CE " + ClientSorcererData.abilityCosts[slot - 1]
+                            + "  |  КД " + String.format(java.util.Locale.ROOT, "%.1f", cd / 20.0) + "с",
+                            left, y, slot == ClientSorcererData.selectedAbility ? 0xFFFFD98A : 0xFFFFFFFF);
+                    y += 16;
                 }
                 line(g, "R — следующий навык  |  Z — использовать", left, y, 0xFFB7B7C7);''',
 '''                line(g, "Выбран слот: " + ClientSorcererData.selectedAbility + (ClientSorcererData.selectedAbility == 5 ? " (Домен)" : "/" + (ClientSorcererData.domainAvailable ? 5 : 4)), left, y, 0xFF80D9FF); y += 20;
@@ -195,9 +198,6 @@ rep("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java",
                     line(g, marker + label + "  |  CE " + ClientSorcererData.abilityCosts[slot - 1] + "  |  КД " + String.format(java.util.Locale.ROOT, "%.1f", cd / 20.0) + "с", left, y, slot == ClientSorcererData.selectedAbility ? 0xFFFFD98A : 0xFFFFFFFF); y += 16;
                 }
                 line(g, "R — следующий слот  |  Z — применить выбранное", left, y, 0xFFB7B7C7);''')
-rep("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java",
-'''                    line(g, "Для активации нажми кнопку «Домен» внизу.", left, y, 0xFFB7B7C7);''',
-'''                    line(g, "R — выбери слот 5 в HUD, затем Z — активация.", left, y, 0xFFB7B7C7);''')
 
 rep("src/main/java/ru/jujutsucraft/combat/DefenseService.java",
 '''    public static void toggleGuard(ServerPlayer player) {

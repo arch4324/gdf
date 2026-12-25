@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """JUJUTSU CRAFT Stage 36–42: domain growth, shikigami bonds, faction ranks,
-story expansion, tool mastery, CE control, and domain clash records.
+story expansion, character mastery, CE control, and domain clash records.
 Source-only: intentionally does not compile or launch Minecraft."""
 from pathlib import Path
 import sys
@@ -261,6 +261,7 @@ public final class CursedEnergyControlService {
 }
 ''', encoding="utf-8")
     energy = java / "energy/CursedEnergyService.java"
+    events = java / "events/GameEvents.java"
     replace_once(energy,
         '        ru.jujutsucraft.achievements.AchievementService.addProgress(player, "ce_spent", amount);',
         '        ru.jujutsucraft.achievements.AchievementService.addProgress(player, "ce_spent", amount);\n        CursedEnergyControlService.recordSpend(player, amount);',
@@ -362,7 +363,6 @@ public final class CursedEnergyControlService {
         '                line(g, "Проклятые группы: " + ru.jujutsucraft.reputation.ReputationService.rankName(ClientSorcererData.reputationCurses) + " (" + ClientSorcererData.reputationCurses + ")", left, y, 0xFFB88CFF); y += 15;\n'
         '                line(g, "Ранг отражает известность персонажа среди выбранной фракции.", left, y, 0xFFB7B7C7);',
         "Stage 38 reputation UI")
-        "Stage 41 CE control UI")
     replace_once(screen,
         '                    line(g, "Стоимость: " + domain.energyCost() + " CE", left, y, 0xFFFFD98A); y += 24;',
         '                    line(g, "Стоимость: " + domain.energyCost() + " CE", left, y, 0xFFFFD98A); y += 18;\n'
@@ -390,9 +390,9 @@ public final class CursedEnergyControlService {
     status = root / "docs/IMPLEMENTATION_STATUS.md"
     current = status.read_text(encoding="utf-8")
     if "Stage 36–42" not in current:
-        current += "\n\n## Stage 36–42 — progression expansion\n\n- Domain Mastery: five persistent ranks, CE/radius/duration/cooldown/power bonuses, B-menu readout.\n- Shikigami bonds: per-summon progression and summon-cost discounts; repeated repositioning does not farm XP.\n- Faction reputation: five ranks on three tracks and matching tool-purchase discounts.\n- Story campaign extended from 12 to 24 sequential chapters without resetting existing completion.\n- Character mastery: five ranks use the existing per-character mastery ledger and appear in the B-menu; no new damage bonuses are introduced.\n- CE control: actual CE expenditure trains up to +4 CE/second natural regeneration.\n- Domain clash wins/losses/draws persist and appear in the domain page.\n- Source integration only; compilation, tests, balance, and Minecraft runtime remain Stage 2.\n"
+        current += "\n\n## Stage 36–42 — progression expansion\n\n- Domain Mastery: five persistent ranks, CE/radius/duration/cooldown/power bonuses, B-menu readout.\n- Shikigami bonds: per-summon progression and summon-cost discounts; repeated repositioning does not farm XP.\n- Faction reputation: five informational ranks on three tracks; no item or purchase privileges.\n- Story campaign extended from 12 to 24 sequential chapters without resetting existing completion.\n- Character mastery: five ranks use the existing per-character mastery ledger and appear in the B-menu; no new damage bonuses are introduced.\n- CE control: actual CE expenditure trains up to +4 CE/second natural regeneration.\n- Domain clash wins/losses/draws persist and appear in the domain page.\n- Source integration only; compilation, tests, balance, and Minecraft runtime remain Stage 2.\n"
         status.write_text(current, encoding="utf-8")
-    print("Stages 36–42 applied: domain mastery, shikigami bonds, faction ranks, story 24, tool mastery, CE control, clash records.")
+    print("Stages 36–42 applied: domain mastery, shikigami bonds, faction ranks, story 24, character mastery, CE control, clash records.")
     return 0
 
 if __name__ == "__main__":

@@ -75,7 +75,7 @@ def update_validators(root: Path, techniques: int, achievements: int) -> None:
     s = s.replace("'active_contract_blocks_rotation': 'Сначала заверши текущий контракт.' in quest,", "'active_contracts_are_skipped_during_rotation': 'if (isActive(data, offer.id())) continue;' in quest,")
     p.write_text(s, encoding="utf-8")
     p = root / "tools/validate_expansion_17_progression_achievements.py"; s = p.read_text(encoding="utf-8")
-    s = s.replace('"achievement_catalog_has_20_entries": ach.count("new Definition(") == 20,', f'"achievement_catalog_has_{achievements}_runtime_entries": f"out.size() != {achievements}" in ach and "count": {achievements} in read("docs/catalogs/achievement_catalog_200.json"),')
+    s = s.replace('"achievement_catalog_has_20_entries": ach.count("new Definition(") == 20,', f'"achievement_catalog_has_{achievements}_runtime_entries": f"out.size() != {achievements}" in ach and \'"count": {achievements}\' in read("docs/catalogs/achievement_catalog_200.json"),')
     s = s.replace('"terminal_shows_quest_fraction": \'questProgress + "/" + ClientSorcererData.questTarget\' in screen,', '"terminal_shows_active_contract_summary": "ClientSorcererData.questSummary.split" in screen and "questActiveCount" in screen,')
     p.write_text(s, encoding="utf-8")
     p = root / "tools/validate_random_npc_world.py"; s = p.read_text(encoding="utf-8")

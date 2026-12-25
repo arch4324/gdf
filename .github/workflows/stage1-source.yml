@@ -80,16 +80,43 @@ jobs:
           test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE16_SHIKIGAMI_COMBAT_ROLES_RU.md
           echo "Stage 15–16 implementation files confirmed in packaged source tree."
 
-      - name: Package complete Stage 16 source tree
+      - name: Package Stage 16 source checkpoint
         run: |
           set -euo pipefail
           cd project
           zip -qr ../JUJUTSU_CRAFT_STAGE16_SOURCE.zip JUJUTSU_CRAFT_V1_0
 
-      - name: Upload Stage 16 source artifact (no tests or build)
+      - name: Upload Stage 16 source checkpoint
         uses: actions/upload-artifact@v4
         with:
           name: jujutsu-craft-stage16-source
           path: JUJUTSU_CRAFT_STAGE16_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Apply Stage 17 signature technique abilities
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage17_signature_abilities.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 17 source files are present
+        run: |
+          set -euo pipefail
+          test -s project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
+          test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE17_TECHNIQUE_SIGNATURE_ABILITIES_RU.md
+          grep -q "TechniqueAbilityService.cast" project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
+          echo "Stage 17 signature technique implementation is present."
+
+      - name: Package complete Stage 17 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE17_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 17 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage17-source
+          path: JUJUTSU_CRAFT_STAGE17_SOURCE.zip
           if-no-files-found: error
           retention-days: 7

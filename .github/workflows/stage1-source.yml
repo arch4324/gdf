@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - stage-15-ten-shadows-mahoraga
+      - stage-54-audit-fixes
     paths:
       - ".github/workflows/stage1-source.yml"
       - ".github/scripts/**"
@@ -454,6 +455,20 @@ jobs:
           test -s "$ROOT/docs/STAGE53_CHARACTER_MODEL_ANIMATION_OVERHAUL_RU.md"
           echo "Stage 53 model, texture and animation checks passed."
 
+      - name: Apply Stage 54 audit fixes and regression checks
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          base64 -d .github/patches/v14/stage54_audit_fixes.py.gz.b64 | gzip -dc > /tmp/apply_stage54_audit_fixes.py
+          python -m py_compile /tmp/apply_stage54_audit_fixes.py
+          python /tmp/apply_stage54_audit_fixes.py "$ROOT"
+          python -m py_compile "$ROOT/tools/validate_stage54_audit_fixes.py" "$ROOT/tools/validate_npc_wiring.py"
+          python "$ROOT/tools/validate_stage54_audit_fixes.py"
+          python "$ROOT/tools/validate_npc_wiring.py"
+          python "$ROOT/tools/preflight.py"
+          test -s "$ROOT/docs/STAGE54_AUDIT_FIXES_RU.md"
+          echo "Stage 54 audit fixes and all static regression checks passed."
+
       - name: Export focused domain and energy source snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -481,11 +496,11 @@ jobs:
         run: |
           set -euo pipefail
           cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE53_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
+          zip -qr ../JUJUTSU_CRAFT_STAGE54_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
       - name: Upload complete Stage 1 source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: jujutsu-craft-complete-source-stage53
-          path: JUJUTSU_CRAFT_STAGE53_COMPLETE_SOURCE.zip
+          name: jujutsu-craft-complete-source-stage54
+          path: JUJUTSU_CRAFT_STAGE54_COMPLETE_SOURCE.zip
           if-no-files-found: error
           retention-days: 7

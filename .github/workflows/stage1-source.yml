@@ -149,3 +149,32 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE18_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 19 temporary transformations
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage19_transformations.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 19 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/combat/TransformationService.java"
+          test -s "$ROOT/docs/STAGE19_TRANSFORMATIONS_B_MENU_RU.md"
+          grep -q 'transformation_toggle' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'case "transformations"' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 19 transformation source integration confirmed."
+
+      - name: Package complete Stage 19 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE19_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 19 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage19-source
+          path: JUJUTSU_CRAFT_STAGE19_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

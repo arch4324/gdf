@@ -295,3 +295,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE23_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 24 clan inheritance and passive bonuses
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage24_clan_inheritance.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 24 clan inheritance source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE24_CLAN_INHERITANCE_PASSIVES_RU.md"
+          grep -q 'roll(RandomSource random, String clanId)' "$ROOT/src/main/java/ru/jujutsucraft/progression/TechniquePool.java"
+          grep -q 'TechniquePool.roll(player.getRandom(), data.selection("clan"))' "$ROOT/src/main/java/ru/jujutsucraft/progression/ProgressionService.java"
+          grep -q 'shikigamiCostDiscount(data)' "$ROOT/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java"
+          grep -q '"inumaki"' "$ROOT/src/main/java/ru/jujutsucraft/progression/ClanService.java"
+          echo "Stage 24: clan inheritance and passive source integration confirmed."
+
+      - name: Package complete Stage 24 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE24_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 24 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage24-source
+          path: JUJUTSU_CRAFT_STAGE24_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

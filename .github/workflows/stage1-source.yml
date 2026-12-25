@@ -385,3 +385,34 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE26_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 27 cursed material drops and conversion
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage27_material_drops.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 27 material economy source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE27_BOSS_MATERIAL_DROPS_AND_CONVERSION_RU.md"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/tools/BossDropService.java"
+          test -s "$ROOT/src/main/resources/assets/jujutsucraft/textures/item/cursed_residue.png"
+          grep -q 'BossDropService.onDefeat(player, npc)' "$ROOT/src/main/java/ru/jujutsucraft/events/GameEvents.java"
+          grep -q 'convertMaterial' "$ROOT/src/main/java/ru/jujutsucraft/tools/CursedToolService.java"
+          grep -q 'literal("materials")' "$ROOT/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java"
+          echo "Stage 27: boss material drops and tool-seal conversion source confirmed."
+
+      - name: Package complete Stage 27 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE27_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 27 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage27-source
+          path: JUJUTSU_CRAFT_STAGE27_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

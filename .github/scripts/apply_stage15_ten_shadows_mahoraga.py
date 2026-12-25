@@ -14,7 +14,10 @@ validator_text = r'''#!/usr/bin/env python3
 from pathlib import Path
 import sys
 root = Path(__file__).resolve().parents[1]
-java = root / "src/main/java/ru/jujutsucraft"
+service_path = next(root.rglob("ShikigamiService.java"), None)
+if service_path is None:
+    raise FileNotFoundError("ShikigamiService.java not found in recovered source tree")
+java = service_path.parent.parent
 service = (java / "entities/ShikigamiService.java").read_text()
 entity = (java / "entities/ShikigamiEntity.java").read_text()
 combat = (java / "combat/CombatService.java").read_text()
@@ -43,6 +46,19 @@ print(f"Stage 15 checks: {sum(checks.values())}/{len(checks)} PASS")
 sys.exit(0 if all(checks.values()) else 1)
 '''
 (root / "tools/validate_stage15_shikigami_ritual.py").write_text(validator_text, encoding="utf-8")
+
+# Resolve the Java package root from the actual patched source tree. The recovered
+# archive's package path is not guaranteed to be ru/jujutsucraft.
+preflight_path = root / "tools/preflight.py"
+preflight_text = preflight_path.read_text(encoding="utf-8")
+old_java_root = 'java = root / "src/main/java/ru/jujutsucraft"'
+new_java_root = '''service_path = next(root.rglob("ShikigamiService.java"), None)
+if service_path is None:
+    raise FileNotFoundError("ShikigamiService.java not found in recovered source tree")
+java = service_path.parent.parent'''
+if old_java_root not in preflight_text:
+    raise RuntimeError("Could not locate hard-coded Java root in tools/preflight.py")
+preflight_path.write_text(preflight_text.replace(old_java_root, new_java_root), encoding="utf-8")
 # Drop accidental interpreter bytecode; it is not a source asset.
 import shutil
 shutil.rmtree(root / "tools/__pycache__", ignore_errors=True)

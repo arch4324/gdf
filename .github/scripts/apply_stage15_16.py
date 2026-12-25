@@ -37,12 +37,16 @@ def main() -> int:
         patch_file.write(patch)
         patch_file.flush()
         subprocess.run(
-            ["git", "apply", "--whitespace=nowarn", patch_file.name],
-            cwd=root.parent,
+            ["git", "apply", "-p2", "--whitespace=nowarn", patch_file.name],
+            cwd=root,
             check=True,
         )
 
-    print(f"Stage 15–16 source patch applied ({len(patch)} bytes; SHA-256 verified).")
+    required = (root / "src/main/java/ru/jujutsucraft/entities/ShikigamiService.java", root / "docs/STAGE15_TEN_SHADOWS_MAHORAGA_RITUAL_HUD_RU.md", root / "docs/STAGE16_SHIKIGAMI_COMBAT_ROLES_RU.md")
+    missing = [str(path.relative_to(root)) for path in required if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("Stage 15–16 source files missing after patch: " + ", ".join(missing))
+    print(f"Stage 15–16 source patch applied ({len(patch)} bytes; SHA-256 verified; required files present).")
     return 0
 
 if __name__ == "__main__":

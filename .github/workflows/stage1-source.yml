@@ -416,3 +416,32 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE27_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 28 NPC trust and vendor loyalty
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage28_npc_trust.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 28 NPC trust source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE28_NPC_TRUST_VENDOR_BENEFITS_RU.md"
+          grep -q 'public int trustFor(UUID playerId)' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q 'npc_trust_6' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q 'nearbyVendorTrustDiscount' "$ROOT/src/main/java/ru/jujutsucraft/tools/CursedToolService.java"
+          echo "Stage 28: trust thresholds and vendor discount source integration confirmed."
+
+      - name: Package complete Stage 28 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE28_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 28 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage28-source
+          path: JUJUTSU_CRAFT_STAGE28_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -355,3 +355,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE25_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 26 distinct character melee profiles
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage26_character_profiles.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 26 character combat profile source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE26_UNIQUE_CORE_CHARACTER_COMBAT_PROFILES_RU.md"
+          grep -q 'black_flash' "$ROOT/src/main/java/ru/jujutsucraft/combat/CharacterCombatProfile.java"
+          grep -q 'disaster_tide' "$ROOT/src/main/java/ru/jujutsucraft/combat/CharacterCombatProfile.java"
+          grep -q 'tag.putString("character_id", d.characterId());' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'CharacterCombatProfile.forCharacter(ClientSorcererData.characterId)' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 26: distinct character combat profiles and B-menu display confirmed."
+
+      - name: Package complete Stage 26 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE26_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 26 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage26-source
+          path: JUJUTSU_CRAFT_STAGE26_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

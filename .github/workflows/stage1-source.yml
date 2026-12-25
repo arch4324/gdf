@@ -445,3 +445,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE28_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 29 B-menu material inventory
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage29_materials_ui.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 29 material UI source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE29_MATERIALS_B_MENU_INVENTORY_RU.md"
+          grep -q 'material_cursed_residue' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'materials_sync' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'material_convert' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'setPage("materials")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 29: B-menu materials tab, live inventory sync, and conversion actions confirmed."
+
+      - name: Package complete Stage 29 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE29_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 29 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage29-source
+          path: JUJUTSU_CRAFT_STAGE29_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -76,7 +76,7 @@ def main() -> int:
             case 3 -> { p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 90, 1)); area(p, 5, 3.5F, t -> slow(t, 45, 1)); }
             case 4 -> forward(p, 13, 0.35, 11.0F, t -> { t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 65, 1)); t.knockback(0.95, t.getX() - p.getX(), t.getZ() - p.getZ()); });
         }
-        visual(p, ParticleTypes.FLASH, 16 + slot * 5, SoundEvents.SHIELD_BLOCK, 0.85F + slot * 0.07F);
+        visual(p, ParticleTypes.FLASH, 16 + slot * 5, SoundEvents.PLAYER_ATTACK_STRONG, 0.85F + slot * 0.07F);
     }
 
     private static void miracles(ServerPlayer p, int slot) {
@@ -106,7 +106,7 @@ def main() -> int:
             case 3 -> { p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 85, 1)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1)); }
             case 4 -> forward(p, 13, 0.25, 12.5F, t -> { t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 65, 0)); t.knockback(0.7, t.getX() - p.getX(), t.getZ() - p.getZ()); });
         }
-        visual(p, ParticleTypes.SWEEP_ATTACK, 18 + slot * 5, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F + slot * 0.08F);
+        visual(p, ParticleTypes.CRIT, 18 + slot * 5, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F + slot * 0.08F);
     }
 
     private static void cursedCorpse(ServerPlayer p, int slot) {
@@ -116,7 +116,7 @@ def main() -> int:
             case 3 -> forward(p, 11, 0.4, 8.0F, t -> { mark(t, 100); t.knockback(0.55, t.getX() - p.getX(), t.getZ() - p.getZ()); });
             case 4 -> area(p, 8, 10.0F, t -> { t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 70, 1)); t.knockback(0.85, t.getX() - p.getX(), t.getZ() - p.getZ()); });
         }
-        visual(p, ParticleTypes.CRIT, 20 + slot * 5, SoundEvents.IRON_GOLEM_REPAIR, 0.8F + slot * 0.08F);
+        visual(p, ParticleTypes.CRIT, 20 + slot * 5, SoundEvents.CHAIN_HIT, 0.8F + slot * 0.08F);
     }
 
     private static void rotTechnique(ServerPlayer p, int slot) {
@@ -126,7 +126,7 @@ def main() -> int:
             case 3 -> area(p, 6, 4.0F, t -> { t.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 1)); t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 70, 0)); });
             case 4 -> area(p, 9, 9.0F, t -> { t.addEffect(new MobEffectInstance(MobEffects.POISON, 140, 1)); t.knockback(0.55, t.getX() - p.getX(), t.getZ() - p.getZ()); });
         }
-        visual(p, ParticleTypes.SPORE_BLOSSOM_AIR, 20 + slot * 5, SoundEvents.PLAYER_ATTACK_STRONG, 0.72F + slot * 0.08F);
+        visual(p, ParticleTypes.HAPPY_VILLAGER, 20 + slot * 5, SoundEvents.PLAYER_ATTACK_STRONG, 0.72F + slot * 0.08F);
     }
 
     private static void simpleDomain(ServerPlayer p, int slot) {
@@ -156,7 +156,7 @@ def main() -> int:
             case 3 -> { p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 130, 1)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0)); }
             case 4 -> area(p, 8, 8.0F, t -> { t.knockback(1.0, t.getX() - p.getX(), t.getZ() - p.getZ()); slow(t, 45, 1); });
         }
-        visual(p, ParticleTypes.END_ROD, 20 + slot * 5, SoundEvents.SHIELD_BLOCK, 0.78F + slot * 0.08F);
+        visual(p, ParticleTypes.END_ROD, 20 + slot * 5, SoundEvents.PLAYER_ATTACK_STRONG, 0.78F + slot * 0.08F);
     }
 
 '''

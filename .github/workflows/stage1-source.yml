@@ -178,3 +178,31 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE19_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 20 persistent NPC relationships
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage20_npc_persistence.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 20 NPC persistence source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE20_PERSISTENT_NPC_RELATIONSHIPS_RU.md"
+          grep -q '"JcRelationships"' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q '"JcCombatPhase"' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          echo "Stage 20 persistent NPC source integration confirmed."
+
+      - name: Package complete Stage 20 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE20_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 20 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage20-source
+          path: JUJUTSU_CRAFT_STAGE20_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

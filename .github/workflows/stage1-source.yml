@@ -423,6 +423,7 @@ jobs:
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/client/**
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/network/**
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/ActionService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/OverloadService.java

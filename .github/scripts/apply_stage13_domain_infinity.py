@@ -145,9 +145,11 @@ rep("src/main/java/ru/jujutsucraft/client/ClientSorcererData.java",
     public static boolean domainAvailable, infinityEnabled;
     public static int infinityLastCost;''')
 rep("src/main/java/ru/jujutsucraft/client/ClientSorcererData.java",
-'''        techniqueId = tag.getString("technique"); selectedAbility = Math.max(1, Math.min(4, tag.getInt("ability_slot")));
+'''        character = tag.getString("character_name"); technique = tag.getString("technique_name");
+        techniqueId = tag.getString("technique"); selectedAbility = Math.max(1, Math.min(4, tag.getInt("ability_slot")));
         for (int slot = 1; slot <= 4; slot++) { abilityCosts[slot - 1] = tag.getInt("ability_cost_" + slot); abilityCooldowns[slot - 1] = tag.getInt("ability_cooldown_" + slot); }''',
-'''        techniqueId = tag.getString("technique"); selectedAbility = Math.max(1, Math.min(5, tag.getInt("ability_slot")));
+'''        character = tag.getString("character_name"); technique = tag.getString("technique_name");
+        techniqueId = tag.getString("technique"); selectedAbility = Math.max(1, Math.min(5, tag.getInt("ability_slot")));
         for (int slot = 1; slot <= 5; slot++) { abilityCosts[slot - 1] = tag.getInt("ability_cost_" + slot); abilityCooldowns[slot - 1] = tag.getInt("ability_cooldown_" + slot); }
         domainAvailable = tag.getBoolean("domain_available"); domainName = tag.getString("domain_name");
         infinityEnabled = tag.getBoolean("infinity_enabled"); infinityLastCost = tag.getInt("infinity_last_cost");''')

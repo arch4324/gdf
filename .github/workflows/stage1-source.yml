@@ -53,20 +53,6 @@ jobs:
           python .github/scripts/apply_stage13_domain_infinity.py "$ROOT"
           python .github/scripts/apply_stage14_multidomain_clashes.py "$ROOT"
 
-      - name: Package exact Stage 14 source baseline
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE14_BASELINE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 14 source baseline
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage14-baseline
-          path: JUJUTSU_CRAFT_STAGE14_BASELINE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply stages 15–16 source implementation
         run: |
           set -euo pipefail
@@ -80,20 +66,6 @@ jobs:
           test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE16_SHIKIGAMI_COMBAT_ROLES_RU.md
           echo "Stage 15–16 implementation files confirmed in packaged source tree."
 
-      - name: Package Stage 16 source checkpoint
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE16_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 16 source checkpoint
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage16-source
-          path: JUJUTSU_CRAFT_STAGE16_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 17 signature technique abilities
         run: |
           set -euo pipefail
@@ -106,20 +78,6 @@ jobs:
           test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE17_TECHNIQUE_SIGNATURE_ABILITIES_RU.md
           grep -q "TechniqueAbilityService.cast" project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
           echo "Stage 17 signature technique implementation is present."
-
-      - name: Package complete Stage 17 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE17_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 17 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage17-source
-          path: JUJUTSU_CRAFT_STAGE17_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 18 achievement progression
         run: |
@@ -136,20 +94,6 @@ jobs:
           grep -q "achievement_page" "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
           echo "Stage 18 achievement catalogue and progression source files confirmed."
 
-      - name: Package complete Stage 18 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE18_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 18 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage18-source
-          path: JUJUTSU_CRAFT_STAGE18_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 19 temporary transformations
         run: |
           set -euo pipefail
@@ -165,20 +109,6 @@ jobs:
           grep -q 'case "transformations"' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           echo "Stage 19 transformation source integration confirmed."
 
-      - name: Package complete Stage 19 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE19_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 19 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage19-source
-          path: JUJUTSU_CRAFT_STAGE19_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 20 persistent NPC relationships
         run: |
           set -euo pipefail
@@ -193,20 +123,6 @@ jobs:
           grep -q '"JcCombatPhase"' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
           echo "Stage 20 persistent NPC source integration confirmed."
 
-      - name: Package complete Stage 20 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE20_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 20 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage20-source
-          path: JUJUTSU_CRAFT_STAGE20_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 21 persistent weighted world encounters
         run: |
           set -euo pipefail
@@ -220,20 +136,6 @@ jobs:
           grep -q '"world_event_ready_at"' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
           grep -q '"world_event_last_id"' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
           echo "Stage 21 persistent encounter source integration confirmed."
-
-      - name: Package complete Stage 21 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE21_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 21 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage21-source
-          path: JUJUTSU_CRAFT_STAGE21_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 22 playable contract catalogue
         run: |
@@ -252,20 +154,6 @@ jobs:
           ! grep -q 'Экзамен школы\|Испытание школы' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
           echo "Stage 22: 50 live contracts and tracked progress source confirmed."
 
-      - name: Package complete Stage 22 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE22_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 22 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage22-source
-          path: JUJUTSU_CRAFT_STAGE22_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 23 three concurrent contracts
         run: |
           set -euo pipefail
@@ -281,20 +169,6 @@ jobs:
           grep -q '"quest_summary"' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
           grep -q 'АКТИВНЫЕ ' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           echo "Stage 23: three-slot contract source integration confirmed."
-
-      - name: Package complete Stage 23 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE23_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 23 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage23-source
-          path: JUJUTSU_CRAFT_STAGE23_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 24 clan inheritance and passive bonuses
         run: |
@@ -312,20 +186,6 @@ jobs:
           grep -q '"inumaki"' "$ROOT/src/main/java/ru/jujutsucraft/progression/ClanService.java"
           echo "Stage 24: clan inheritance and passive source integration confirmed."
 
-      - name: Package complete Stage 24 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE24_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 24 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage24-source
-          path: JUJUTSU_CRAFT_STAGE24_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 25 technique mastery progression
         run: |
           set -euo pipefail
@@ -342,20 +202,6 @@ jobs:
           grep -q 'TechniqueMasteryService.costDiscount' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
           echo "Stage 25: technique mastery source integration confirmed."
 
-      - name: Package complete Stage 25 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE25_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 25 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage25-source
-          path: JUJUTSU_CRAFT_STAGE25_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 26 distinct character melee profiles
         run: |
           set -euo pipefail
@@ -371,20 +217,6 @@ jobs:
           grep -q 'tag.putString("character_id", d.characterId());' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
           grep -q 'CharacterCombatProfile.forCharacter(ClientSorcererData.characterId)' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           echo "Stage 26: distinct character combat profiles and B-menu display confirmed."
-
-      - name: Package complete Stage 26 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE26_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 26 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage26-source
-          path: JUJUTSU_CRAFT_STAGE26_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 27 cursed material drops and conversion
         run: |
@@ -403,20 +235,6 @@ jobs:
           grep -q 'literal("materials")' "$ROOT/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java"
           echo "Stage 27: boss material drops and tool-seal conversion source confirmed."
 
-      - name: Package complete Stage 27 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE27_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 27 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage27-source
-          path: JUJUTSU_CRAFT_STAGE27_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 28 NPC trust and vendor loyalty
         run: |
           set -euo pipefail
@@ -431,20 +249,6 @@ jobs:
           grep -q 'npc_trust_6' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
           grep -q 'nearbyVendorTrustDiscount' "$ROOT/src/main/java/ru/jujutsucraft/tools/CursedToolService.java"
           echo "Stage 28: trust thresholds and vendor discount source integration confirmed."
-
-      - name: Package complete Stage 28 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE28_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 28 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage28-source
-          path: JUJUTSU_CRAFT_STAGE28_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 29 B-menu material inventory
         run: |
@@ -462,20 +266,6 @@ jobs:
           grep -q 'setPage("materials")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           echo "Stage 29: B-menu materials tab, live inventory sync, and conversion actions confirmed."
 
-      - name: Package complete Stage 29 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE29_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 29 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage29-source
-          path: JUJUTSU_CRAFT_STAGE29_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 30 persistent story campaign
         run: |
           set -euo pipefail
@@ -492,20 +282,6 @@ jobs:
           grep -q 'story_briefing' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
           echo "Stage 30: persistent 12-chapter story campaign and B-menu page confirmed."
 
-      - name: Package complete Stage 30 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE30_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 30 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage30-source
-          path: JUJUTSU_CRAFT_STAGE30_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 31 story guidance in HUD and NPC dialogue
         run: |
           set -euo pipefail
@@ -519,20 +295,6 @@ jobs:
           grep -q 'storyChapter' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
           grep -q 'ТЕКУЩЕЕ ПОРУЧЕНИЕ' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
           echo "Stage 31: HUD and NPC story guidance source confirmed."
-
-      - name: Package complete Stage 31 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE31_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 31 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage31-source
-          path: JUJUTSU_CRAFT_STAGE31_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 32 ten techniques and forty signature skills
         run: |
@@ -550,20 +312,6 @@ jobs:
           done
           echo "Stage 32: ten additional techniques and forty skill handlers confirmed."
 
-      - name: Package complete Stage 32 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE32_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 32 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage32-source
-          path: JUJUTSU_CRAFT_STAGE32_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 33 persistent Cursed Codex
         run: |
           set -euo pipefail
@@ -579,20 +327,6 @@ jobs:
           grep -q 'codex_summary' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
           grep -q 'setPage("codex")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           echo "Stage 33: persistent discovery journal and B-menu page confirmed."
-
-      - name: Package complete Stage 33 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE33_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 33 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage33-source
-          path: JUJUTSU_CRAFT_STAGE33_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stage 34 encounter-linked field operations
         run: |
@@ -610,20 +344,6 @@ jobs:
           grep -q 'Операция:' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
           echo "Stage 34: encounter-linked operations, progress routing and HUD sync confirmed."
 
-      - name: Package complete Stage 34 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE34_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 34 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage34-source
-          path: JUJUTSU_CRAFT_STAGE34_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Apply Stage 35 character-specific passive profiles
         run: |
           set -euo pipefail
@@ -639,20 +359,6 @@ jobs:
           grep -q 'case "yuji"' "$ROOT/src/main/java/ru/jujutsucraft/characters/CharacterPassiveService.java"
           grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/characters/CharacterPassiveService.java"
           echo "Stage 35: character passive profiles and B-menu description confirmed."
-
-      - name: Package complete Stage 35 source tree
-        run: |
-          set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE35_SOURCE.zip JUJUTSU_CRAFT_V1_0
-
-      - name: Upload Stage 35 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage35-source
-          path: JUJUTSU_CRAFT_STAGE35_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Apply Stages 36–42 progression expansion
         run: |

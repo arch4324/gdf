@@ -38,8 +38,8 @@ def main() -> int:
         patch_file.write(patch)
         patch_file.flush()
         subprocess.run(
-            ["git", "apply", "-p2", "--whitespace=nowarn", patch_file.name],
-            cwd=root,
+            ["git", "apply", "--directory=project", "--whitespace=nowarn", patch_file.name],
+            cwd=repo,
             check=True,
         )
 

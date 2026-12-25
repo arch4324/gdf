@@ -563,3 +563,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE32_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 33 persistent Cursed Codex
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage33_cursed_codex.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 33 Cursed Codex source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE33_CURSED_CODEX_RU.md"
+          grep -q 'discoverTechnique' "$ROOT/src/main/java/ru/jujutsucraft/codex/CursedCodexService.java"
+          grep -q 'discoverNpc' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q 'codex_summary' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'setPage("codex")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 33: persistent discovery journal and B-menu page confirmed."
+
+      - name: Package complete Stage 33 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE33_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 33 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage33-source
+          path: JUJUTSU_CRAFT_STAGE33_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

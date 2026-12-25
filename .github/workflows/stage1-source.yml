@@ -475,3 +475,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE29_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 30 persistent story campaign
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage30_story_campaign.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 30 story campaign source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE30_STORY_CAMPAIGN_PROLOGUE_RU.md"
+          grep -q 'StoryCampaignService.onProgress' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q 'story_mission_index' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java"
+          grep -q 'setPage("story")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'story_briefing' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          echo "Stage 30: persistent 12-chapter story campaign and B-menu page confirmed."
+
+      - name: Package complete Stage 30 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE30_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 30 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage30-source
+          path: JUJUTSU_CRAFT_STAGE30_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

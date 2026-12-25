@@ -47,23 +47,6 @@ sys.exit(0 if all(checks.values()) else 1)
 '''
 (root / "tools/validate_stage15_shikigami_ritual.py").write_text(validator_text, encoding="utf-8")
 
-# Resolve the Java package root from the actual patched source tree.
-# The recovered archive may express its package path as chained Path segments.
-preflight_path = root / "tools/preflight.py"
-preflight_text = preflight_path.read_text(encoding="utf-8")
-lines = preflight_text.splitlines()
-matches = [i for i, line in enumerate(lines) if "jujutsucraft" in line.lower() and "java" in line.lower()]
-if len(matches) != 1:
-    raise RuntimeError(f"Expected one Java package-root declaration in preflight.py, found {len(matches)}")
-idx = matches[0]
-lines[idx:idx + 1] = [
-    'service_path = next(root.rglob("ShikigamiService.java"), None)',
-    'if service_path is None:',
-    '    raise FileNotFoundError("ShikigamiService.java not found in recovered source tree")',
-    'java = service_path.parent.parent',
-]
-preflight_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
 # Drop accidental interpreter bytecode; it is not a source asset.
 import shutil
 shutil.rmtree(root / "tools/__pycache__", ignore_errors=True)

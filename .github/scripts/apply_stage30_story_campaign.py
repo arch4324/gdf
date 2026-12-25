@@ -92,6 +92,7 @@ public final class StoryCampaignService {
         int nextProgress = (int) Math.min(mission.target(), (long) progress(data) + amount);
         if (nextProgress < mission.target()) {
             player.setData(ModAttachments.SORCERER_DATA, data.withStat("story_mission_progress", nextProgress));
+            PlayerSync.sync(player);
             return;
         }
 
@@ -230,9 +231,9 @@ public final class StoryCampaignService {
                 line(g, "СЮЖЕТНАЯ КАМПАНИЯ · ПРОЛОГ", left, y, 0xFFB88CFF); y += 22;
                 line(g, "Глава " + ClientSorcererData.storyChapter + "/" + ClientSorcererData.storyTotal, left, y, 0xFFFFD98A); y += 22;
                 line(g, ClientSorcererData.storyTitle, left, y, 0xFFFFFFFF); y += 24;
-                String[] briefing = ClientSorcererData.storyBriefing.split("(?<=\\\\.) ");
-                for (int i = 0; i < Math.min(briefing.length, 3); i++) {
-                    line(g, briefing[i], left, y, 0xFFB7B7C7); y += 18;
+                var briefingLines = font.split(Component.literal(ClientSorcererData.storyBriefing), 410);
+                for (int i = 0; i < Math.min(briefingLines.size(), 4); i++) {
+                    g.drawString(font, briefingLines.get(i), left, y, 0xFFB7B7C7, true); y += 12;
                 }
                 y += 8;
                 line(g, "Цель: " + ClientSorcererData.storyEvent, left, y, 0xFF80D9FF); y += 20;

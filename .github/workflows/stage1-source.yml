@@ -325,3 +325,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE24_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 25 technique mastery progression
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage25_technique_mastery.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 25 mastery source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE25_TECHNIQUE_MASTERY_PROGRESSION_RU.md"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/progression/TechniqueMasteryService.java"
+          grep -q 'TechniqueMasteryService.add(player, 1)' "$ROOT/src/main/java/ru/jujutsucraft/combat/CombatService.java"
+          grep -q 'TechniqueMasteryService.damageMultiplier' "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+          grep -q 'TechniqueMasteryService.costDiscount' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          echo "Stage 25: technique mastery source integration confirmed."
+
+      - name: Package complete Stage 25 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE25_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 25 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage25-source
+          path: JUJUTSU_CRAFT_STAGE25_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

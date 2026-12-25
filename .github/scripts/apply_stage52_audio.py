@@ -68,6 +68,10 @@ def main():
          "server.playSound(null, blockPosition(), ru.jujutsucraft.registry.ModSounds.COMBAT_ABILITY_RELEASE.get(), SoundSource.HOSTILE, 0.62F, 0.8F + random.nextFloat() * 0.25F);",
          "NPC signature ability sound")
 
+    p = root / "tools/validate_npc_combat.py"
+    s = p.read_text(encoding="utf-8").replace("SoundEvents.PLAYER_ATTACK_STRONG", "ModSounds.COMBAT_HIT_HEAVY")
+    p.write_text(s, encoding="utf-8")
+
     validator = root / "tools/validate_stage52_audio.py"
     validator.write_text('''#!/usr/bin/env python3
 from pathlib import Path

@@ -129,6 +129,47 @@ def main():
     }''',
         "Stage 50 impaired reverse cursed technique")
 
+    # Client-side pact shortcut and cooldown visibility.
+    client_keys = java / "client/ClientModEvents.java"
+    replace_once(client_keys,
+        '    public static final KeyMapping GUARD = key("key.jujutsucraft.guard", GLFW.GLFW_KEY_H);',
+        '    public static final KeyMapping GUARD = key("key.jujutsucraft.guard", GLFW.GLFW_KEY_H);\n    public static final KeyMapping DOMAIN_PACT = key("key.jujutsucraft.domain_pact", GLFW.GLFW_KEY_K);',
+        "Stage 50 pact keybind")
+    replace_once(client_keys,
+        'event.register(M1); event.register(M2); event.register(GUARD);',
+        'event.register(M1); event.register(M2); event.register(GUARD); event.register(DOMAIN_PACT);',
+        "Stage 50 pact key registration")
+
+    client_tick = java / "client/ClientGameEvents.java"
+    replace_once(client_tick,
+        '        while (ClientModEvents.GUARD.consumeClick()) PacketDistributor.sendToServer(new ActionPayload("guard", 0));',
+        '        while (ClientModEvents.GUARD.consumeClick()) PacketDistributor.sendToServer(new ActionPayload("guard", 0));\n        while (ClientModEvents.DOMAIN_PACT.consumeClick()) PacketDistributor.sendToServer(new ActionPayload("domain_pact", 0));',
+        "Stage 50 pact action key route")
+
+    sync = java / "network/PlayerSync.java"
+    replace_once(sync,
+        '        tag.putInt("domain_mastery_next", ru.jujutsucraft.domains.DomainMasteryService.nextThreshold(d));',
+        '        tag.putInt("domain_mastery_next", ru.jujutsucraft.domains.DomainMasteryService.nextThreshold(d));\n        tag.putInt("domain_cooldown_ticks", d.stat("domain_cooldown_ticks"));',
+        "Stage 50 cooldown sync")
+    client_data = java / "client/ClientSorcererData.java"
+    replace_once(client_data,
+        '    public static int domainMasteryXp, domainMasteryLevel, domainMasteryNext;',
+        '    public static int domainMasteryXp, domainMasteryLevel, domainMasteryNext, domainCooldownTicks; ',
+        "Stage 50 client cooldown field")
+    replace_once(client_data,
+        '        domainMasteryNext = tag.getInt("domain_mastery_next");',
+        '        domainMasteryNext = tag.getInt("domain_mastery_next");\n        domainCooldownTicks = tag.getInt("domain_cooldown_ticks");',
+        "Stage 50 client cooldown sync")
+    hud = java / "client/ClientGameEvents.java"
+    replace_once(hud,
+        '        g.drawString(mc.font, "R — сменить   Z — применить" + (ClientSorcererData.infinityEnabled ? "  |  ∞ ON -" + ClientSorcererData.infinityLastCost + " CE/удар" : ""),',
+        '        g.drawString(mc.font, "R — сменить   Z — применить   K — обет домена" + (ClientSorcererData.infinityEnabled ? "  |  ∞ ON -" + ClientSorcererData.infinityLastCost + " CE/удар" : ""),',
+        "Stage 50 pact HUD hint")
+    replace_once(hud,
+        '        if (ClientSorcererData.transformationActive) {',
+        '        if (ClientSorcererData.domainCooldownTicks > 0) g.drawString(mc.font, "Домен КД: " + String.format(java.util.Locale.ROOT, "%.1f", ClientSorcererData.domainCooldownTicks / 20.0) + "с", x, y + 145, 0xFFB88CFF, true);\n        if (ClientSorcererData.transformationActive) {',
+        "Stage 50 cooldown HUD")
+
     docs = root / "docs/STAGE50_DOMAIN_PACT_RCT_RU.md"
     docs.write_text("""# Stage 50 — домены, обет и обратная техника
 

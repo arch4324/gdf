@@ -593,3 +593,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE33_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 34 encounter-linked field operations
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage34_field_operations.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 34 field operation source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE34_ENCOUNTER_FIELD_OPERATIONS_RU.md"
+          grep -q 'startForEncounter' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
+          grep -q 'FieldOperationService.onProgress' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q 'field_operation_progress' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'Операция:' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          echo "Stage 34: encounter-linked operations, progress routing and HUD sync confirmed."
+
+      - name: Package complete Stage 34 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE34_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 34 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage34-source
+          path: JUJUTSU_CRAFT_STAGE34_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

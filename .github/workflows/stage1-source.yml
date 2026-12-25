@@ -438,3 +438,16 @@ jobs:
             project/JUJUTSU_CRAFT_V1_0/docs/STAGE49_SOURCE_HANDOFF_RU.md
           if-no-files-found: error
           retention-days: 7
+
+      - name: Export complete Stage 1 source snapshot for engineering audit
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE50_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
+      - name: Upload complete Stage 1 source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-complete-source-stage50
+          path: JUJUTSU_CRAFT_STAGE50_COMPLETE_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

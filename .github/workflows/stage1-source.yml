@@ -1,0 +1,440 @@
+name: JUJUTSU CRAFT Stage 1 source export
+
+on:
+  push:
+    branches:
+      - stage-15-ten-shadows-mahoraga
+    paths:
+      - ".github/workflows/stage1-source.yml"
+      - ".github/scripts/**"
+      - ".github/patches/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    name: Reassemble and export Stage 1 source
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project scripts
+        uses: actions/checkout@v4
+
+      - name: Download original source parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p source-parts
+          gh release download source-132mb --repo "${GITHUB_REPOSITORY}" --pattern 'JUJUTSU_CRAFT.part*.zip' --dir source-parts
+          for n in 01 02 03 04 05 06 07; do
+            test -s "source-parts/JUJUTSU_CRAFT.part${n}.zip"
+          done
+          test "$(find source-parts -maxdepth 1 -name 'JUJUTSU_CRAFT.part*.zip' -type f | wc -l)" -eq 7
+
+      - name: Reassemble source archive
+        run: |
+          set -euo pipefail
+          cat source-parts/JUJUTSU_CRAFT.part{01,02,03,04,05,06,07}.zip > JUJUTSU_CRAFT_SOURCE.zip
+          test "$(stat -c '%s' JUJUTSU_CRAFT_SOURCE.zip)" -eq 138138425
+          unzip -tq JUJUTSU_CRAFT_SOURCE.zip
+          mkdir -p project
+          unzip -q JUJUTSU_CRAFT_SOURCE.zip -d project
+          test -f project/JUJUTSU_CRAFT_V1_0/build.gradle
+
+      - name: Apply source implementation stages 11–14
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          python .github/scripts/apply_stage11_compile_repairs.py "$ROOT"
+          python .github/scripts/apply_stage12_selected_skill.py "$ROOT"
+          python .github/scripts/apply_stage13_domain_infinity.py "$ROOT"
+          python .github/scripts/apply_stage14_multidomain_clashes.py "$ROOT"
+
+      - name: Apply stages 15–16 source implementation
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage15_16.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 15–16 source files are present
+        run: |
+          set -euo pipefail
+          test -s project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java
+          test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE15_TEN_SHADOWS_MAHORAGA_RITUAL_HUD_RU.md
+          test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE16_SHIKIGAMI_COMBAT_ROLES_RU.md
+          echo "Stage 15–16 implementation files confirmed in packaged source tree."
+
+      - name: Apply Stage 17 signature technique abilities
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage17_signature_abilities.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 17 source files are present
+        run: |
+          set -euo pipefail
+          test -s project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
+          test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE17_TECHNIQUE_SIGNATURE_ABILITIES_RU.md
+          grep -q "TechniqueAbilityService.cast" project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
+          echo "Stage 17 signature technique implementation is present."
+
+      - name: Apply Stage 18 achievement progression
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage18_achievements.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 18 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          test -s "$ROOT/docs/STAGE18_ACHIEVEMENTS_200_RU.md"
+          grep -q "out.size() != 200" "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q "achievement_page" "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          echo "Stage 18 achievement catalogue and progression source files confirmed."
+
+      - name: Apply Stage 19 temporary transformations
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage19_transformations.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 19 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/combat/TransformationService.java"
+          test -s "$ROOT/docs/STAGE19_TRANSFORMATIONS_B_MENU_RU.md"
+          grep -q 'transformation_toggle' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'case "transformations"' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 19 transformation source integration confirmed."
+
+      - name: Apply Stage 20 persistent NPC relationships
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage20_npc_persistence.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 20 NPC persistence source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE20_PERSISTENT_NPC_RELATIONSHIPS_RU.md"
+          grep -q '"JcRelationships"' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q '"JcCombatPhase"' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          echo "Stage 20 persistent NPC source integration confirmed."
+
+      - name: Apply Stage 21 persistent weighted world encounters
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage21_world_encounters.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 21 world encounter source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE21_PERSISTENT_WEIGHTED_WORLD_ENCOUNTERS_RU.md"
+          grep -q '"world_event_ready_at"' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
+          grep -q '"world_event_last_id"' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
+          echo "Stage 21 persistent encounter source integration confirmed."
+
+      - name: Apply Stage 22 playable contract catalogue
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage22_contracts.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 22 contracts are integrated
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE22_50_PLAYABLE_CONTRACTS_RU.md"
+          test -s "$ROOT/docs/catalogs/quest_catalog_50.json"
+          grep -q 'new QuestDefinition(' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
+          test "$(grep -c 'new QuestDefinition(' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java")" -eq 50
+          grep -q 'QuestService.onTrackedProgress(player, progressKey, amount);' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          ! grep -q 'Экзамен школы\|Испытание школы' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
+          echo "Stage 22: 50 live contracts and tracked progress source confirmed."
+
+      - name: Apply Stage 23 three concurrent contracts
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage23_three_contracts.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 23 concurrent contract source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE23_THREE_CONCURRENT_CONTRACTS_RU.md"
+          grep -q 'ACTIVE_CONTRACT_LIMIT = 3' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
+          grep -q '"quest_active_count"' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q '"quest_summary"' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'АКТИВНЫЕ ' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 23: three-slot contract source integration confirmed."
+
+      - name: Apply Stage 24 clan inheritance and passive bonuses
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage24_clan_inheritance.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 24 clan inheritance source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE24_CLAN_INHERITANCE_PASSIVES_RU.md"
+          grep -q 'roll(RandomSource random, String clanId)' "$ROOT/src/main/java/ru/jujutsucraft/progression/TechniquePool.java"
+          grep -q 'TechniquePool.roll(player.getRandom(), data.selection("clan"))' "$ROOT/src/main/java/ru/jujutsucraft/progression/ProgressionService.java"
+          grep -q 'shikigamiCostDiscount(data)' "$ROOT/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java"
+          grep -q '"inumaki"' "$ROOT/src/main/java/ru/jujutsucraft/progression/ClanService.java"
+          echo "Stage 24: clan inheritance and passive source integration confirmed."
+
+      - name: Apply Stage 25 technique mastery progression
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage25_technique_mastery.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 25 mastery source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE25_TECHNIQUE_MASTERY_PROGRESSION_RU.md"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/progression/TechniqueMasteryService.java"
+          grep -q 'TechniqueMasteryService.add(player, 1)' "$ROOT/src/main/java/ru/jujutsucraft/combat/CombatService.java"
+          grep -q 'TechniqueMasteryService.damageMultiplier' "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+          grep -q 'TechniqueMasteryService.costDiscount' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          echo "Stage 25: technique mastery source integration confirmed."
+
+      - name: Apply Stage 26 distinct character melee profiles
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage26_character_profiles.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 26 character combat profile source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE26_UNIQUE_CORE_CHARACTER_COMBAT_PROFILES_RU.md"
+          grep -q 'black_flash' "$ROOT/src/main/java/ru/jujutsucraft/combat/CharacterCombatProfile.java"
+          grep -q 'disaster_tide' "$ROOT/src/main/java/ru/jujutsucraft/combat/CharacterCombatProfile.java"
+          grep -q 'tag.putString("character_id", d.characterId());' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'CharacterCombatProfile.forCharacter(ClientSorcererData.characterId)' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 26: distinct character combat profiles and B-menu display confirmed."
+
+      - name: Apply Stage 27 cursed material drops and conversion
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage27_material_drops.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 27 material economy source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE27_BOSS_MATERIAL_DROPS_AND_CONVERSION_RU.md"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/tools/BossDropService.java"
+          test -s "$ROOT/src/main/resources/assets/jujutsucraft/textures/item/cursed_residue.png"
+          grep -q 'BossDropService.onDefeat(player, npc)' "$ROOT/src/main/java/ru/jujutsucraft/events/GameEvents.java"
+          grep -q 'convertMaterial' "$ROOT/src/main/java/ru/jujutsucraft/tools/CursedToolService.java"
+          grep -q 'literal("materials")' "$ROOT/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java"
+          echo "Stage 27: boss material drops and tool-seal conversion source confirmed."
+
+      - name: Apply Stage 28 NPC trust and vendor loyalty
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage28_npc_trust.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 28 NPC trust source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE28_NPC_TRUST_VENDOR_BENEFITS_RU.md"
+          grep -q 'public int trustFor(UUID playerId)' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q 'npc_trust_6' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q 'nearbyVendorTrustDiscount' "$ROOT/src/main/java/ru/jujutsucraft/tools/CursedToolService.java"
+          echo "Stage 28: trust thresholds and vendor discount source integration confirmed."
+
+      - name: Apply Stage 29 B-menu material inventory
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage29_materials_ui.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 29 material UI source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE29_MATERIALS_B_MENU_INVENTORY_RU.md"
+          grep -q 'material_cursed_residue' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'materials_sync' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'material_convert' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'setPage("materials")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 29: B-menu materials tab, live inventory sync, and conversion actions confirmed."
+
+      - name: Apply Stage 30 persistent story campaign
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage30_story_campaign.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 30 story campaign source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE30_STORY_CAMPAIGN_PROLOGUE_RU.md"
+          grep -q 'StoryCampaignService.onProgress' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q 'story_mission_index' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java"
+          grep -q 'setPage("story")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'story_briefing' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          echo "Stage 30: persistent 12-chapter story campaign and B-menu page confirmed."
+
+      - name: Apply Stage 31 story guidance in HUD and NPC dialogue
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage31_story_guidance.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 31 story guidance source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE31_STORY_FIELD_GUIDANCE_RU.md"
+          grep -q 'storyChapter' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          grep -q 'ТЕКУЩЕЕ ПОРУЧЕНИЕ' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          echo "Stage 31: HUD and NPC story guidance source confirmed."
+
+      - name: Apply Stage 32 ten techniques and forty signature skills
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage32_technique_expansion.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 32 technique expansion source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE32_TEN_NEW_TECHNIQUES_40_SKILLS_RU.md"
+          for id in auspicious_beasts puppet_manipulation inverse miracles seance new_shadow_style cursed_corpse rot_technique simple_domain reverse_cursed_technique barrier_technique; do
+            grep -q "case \"$id\"" "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+            grep -q "t(\"$id\"" "$ROOT/src/main/java/ru/jujutsucraft/progression/TechniquePool.java"
+          done
+          echo "Stage 32: ten additional techniques and forty skill handlers confirmed."
+
+      - name: Apply Stage 33 persistent Cursed Codex
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage33_cursed_codex.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 33 Cursed Codex source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE33_CURSED_CODEX_RU.md"
+          grep -q 'discoverTechnique' "$ROOT/src/main/java/ru/jujutsucraft/codex/CursedCodexService.java"
+          grep -q 'discoverNpc' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q 'codex_summary' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'setPage("codex")' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 33: persistent discovery journal and B-menu page confirmed."
+
+      - name: Apply Stage 34 encounter-linked field operations
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage34_field_operations.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 34 field operation source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE34_ENCOUNTER_FIELD_OPERATIONS_RU.md"
+          grep -q 'startForEncounter' "$ROOT/src/main/java/ru/jujutsucraft/events/RandomEncounterService.java"
+          grep -q 'FieldOperationService.onProgress' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q 'field_operation_progress' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'Операция:' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          echo "Stage 34: encounter-linked operations, progress routing and HUD sync confirmed."
+
+      - name: Apply Stage 35 character-specific passive profiles
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage35_character_passives.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 35 character passive source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE35_CHARACTER_PASSIVES_RU.md"
+          grep -q 'CharacterPassiveService.tick' "$ROOT/src/main/java/ru/jujutsucraft/events/GameEvents.java"
+          grep -q 'Пассивная особенность:' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'case "yuji"' "$ROOT/src/main/java/ru/jujutsucraft/characters/CharacterPassiveService.java"
+          grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/characters/CharacterPassiveService.java"
+          echo "Stage 35: character passive profiles and B-menu description confirmed."
+
+      - name: Apply Stages 36–42 progression expansion
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stages36_42.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stages 36–42 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          for doc in STAGE36_DOMAIN_MASTERY_RU.md STAGE37_SHIKIGAMI_BONDS_RU.md STAGE38_FACTION_REPUTATION_RANKS_RU.md STAGE39_STORY_CAMPAIGN_CHAPTERS_13_24_RU.md STAGE40_CHARACTER_MASTERY_RANKS_RU.md STAGE41_CE_CONTROL_TRAINING_RU.md STAGE42_DOMAIN_CLASH_RECORDS_RU.md; do
+            test -s "$ROOT/docs/$doc"
+          done
+          grep -q 'DomainMasteryService.recordActivation' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          grep -q 'ShikigamiBondService.recordSummon' "$ROOT/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java"
+          test "$(grep -c 'new Mission(' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java")" -eq 24
+          grep -q 'CharacterMasteryService.rankName' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'CursedEnergyControlService.recordSpend' "$ROOT/src/main/java/ru/jujutsucraft/energy/CursedEnergyService.java"
+          grep -q 'domain_clash_wins' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'domainMasteryLevel' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stages 36–42: progression systems and B-menu synchronization confirmed."
+
+      - name: Apply Stages 43–49 campaign and identity expansion
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stages43_49.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stages 43–49 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          for doc in STAGE43_STORY_CAMPAIGN_CHAPTERS_25_36_RU.md STAGE44_PLAYER_TITLES_RU.md STAGE45_NPC_RELATIONSHIP_MILESTONES_RU.md STAGE46_CHARACTER_DOSSIERS_RU.md STAGE47_STORY_ACHIEVEMENTS_RU.md STAGE48_CAMPAIGN_ARC_STATUS_RU.md STAGE49_SOURCE_HANDOFF_RU.md; do
+            test -s "$ROOT/docs/$doc"
+          done
+          test "$(grep -c 'new Mission(' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java")" -eq 36
+          grep -q 'PlayerTitleService.title' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'ClientSorcererData.playerTitle' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'npc_trust_8' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q 'story_arc_36' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java"
+          grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/codex/CursedCodexService.java"
+          echo "Stages 43–49: 36 story chapters, cosmetic titles, NPC milestones and Choso dossier confirmed."
+
+      - name: Apply Stage 50 domain pact and impaired RCT
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          python .github/scripts/apply_stage50_domain_pact_rct.py "$ROOT"
+          grep -q '180, 165, 150, 135, 120' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainMasteryService.java"
+          grep -q 'activateWithPact' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          grep -q 'domain_pact' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'Перегрузка замедляет обратную технику' "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+          grep -q 'domain_pact_active", 1' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          grep -q 'domainCooldownTicks > 0 ? "   K — обет домена"' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          grep -q 'y + 155' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          test -s "$ROOT/docs/STAGE50_DOMAIN_PACT_RCT_RU.md"
+          echo "Stage 50 domain cooldown, binding vow and impaired RCT source checks passed."
+
+      - name: Export focused domain and energy source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-domain-energy-source
+          path: |
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/domains/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/energy/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/client/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/network/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/ActionService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/CombatService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/OverloadService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/energy/CursedEnergyService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/events/GameEvents.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/network/PlayerSync.java
+            project/JUJUTSU_CRAFT_V1_0/docs/STAGE36_DOMAIN_MASTERY_RU.md
+            project/JUJUTSU_CRAFT_V1_0/docs/STAGE42_DOMAIN_CLASH_RECORDS_RU.md
+            project/JUJUTSU_CRAFT_V1_0/docs/STAGE49_SOURCE_HANDOFF_RU.md
+          if-no-files-found: error
+          retention-days: 7

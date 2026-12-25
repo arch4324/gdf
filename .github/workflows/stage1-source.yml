@@ -443,6 +443,17 @@ jobs:
           test -s "$ROOT/docs/STAGE52_AUDIO_INTEGRATION_RU.md"
           echo "Stage 52 audio integration checks passed."
 
+      - name: Apply Stage 53 model and animation overhaul
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          python .github/scripts/apply_stage53_visual_overhaul.py "$ROOT"
+          python "$ROOT/tools/validate_visual_assets.py"
+          python "$ROOT/tools/validate_shikigami_system.py"
+          python "$ROOT/tools/preflight.py"
+          test -s "$ROOT/docs/STAGE53_CHARACTER_MODEL_ANIMATION_OVERHAUL_RU.md"
+          echo "Stage 53 model, texture and animation checks passed."
+
       - name: Export focused domain and energy source snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -466,15 +477,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Export complete Stage 1 Stage 52 source snapshot
+      - name: Export complete Stage 1 Stage 53 source snapshot
         run: |
           set -euo pipefail
           cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE52_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
+          zip -qr ../JUJUTSU_CRAFT_STAGE53_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
       - name: Upload complete Stage 1 source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: jujutsu-craft-complete-source-stage52
-          path: JUJUTSU_CRAFT_STAGE52_COMPLETE_SOURCE.zip
+          name: jujutsu-craft-complete-source-stage53
+          path: JUJUTSU_CRAFT_STAGE53_COMPLETE_SOURCE.zip
           if-no-files-found: error
           retention-days: 7

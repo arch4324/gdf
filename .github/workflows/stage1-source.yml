@@ -401,6 +401,18 @@ jobs:
           grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/codex/CursedCodexService.java"
           echo "Stages 43–49: 36 story chapters, cosmetic titles, NPC milestones and Choso dossier confirmed."
 
+      - name: Apply Stage 50 domain pact and impaired RCT
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          python .github/scripts/apply_stage50_domain_pact_rct.py "$ROOT"
+          grep -q '180, 165, 150, 135, 120' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainMasteryService.java"
+          grep -q 'activateWithPact' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          grep -q 'domain_pact' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          grep -q 'Перегрузка замедляет обратную технику' "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+          test -s "$ROOT/docs/STAGE50_DOMAIN_PACT_RCT_RU.md"
+          echo "Stage 50 domain cooldown, binding vow and impaired RCT source checks passed."
+
       - name: Export focused domain and energy source snapshot
         uses: actions/upload-artifact@v4
         with:

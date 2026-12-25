@@ -1,10 +1,7 @@
 name: JUJUTSU CRAFT build
 
+# Stage 2 only: compilation and automated/gameplay verification are deliberately manual.
 on:
-  push:
-    branches: ["main", "master"]
-  pull_request:
-    branches: ["main", "master"]
   workflow_dispatch:
 
 permissions:

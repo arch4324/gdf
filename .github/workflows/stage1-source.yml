@@ -265,3 +265,33 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE22_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 23 three concurrent contracts
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage23_three_contracts.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 23 concurrent contract source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE23_THREE_CONCURRENT_CONTRACTS_RU.md"
+          grep -q 'ACTIVE_CONTRACT_LIMIT = 3' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
+          grep -q '"quest_active_count"' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q '"quest_summary"' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'АКТИВНЫЕ ' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stage 23: three-slot contract source integration confirmed."
+
+      - name: Package complete Stage 23 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE23_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 23 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage23-source
+          path: JUJUTSU_CRAFT_STAGE23_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

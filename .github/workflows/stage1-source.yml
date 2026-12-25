@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/stage1-source.yml"
       - ".github/scripts/**"
+      - ".github/patches/**"
   workflow_dispatch:
 
 permissions:
@@ -66,44 +67,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Apply current Stage 15 patch for diff reference
+      - name: Apply stages 15–16 source implementation
         run: |
           set -euo pipefail
-          python .github/scripts/apply_stage15_ten_shadows_mahoraga.py "project/JUJUTSU_CRAFT_V1_0"
+          python .github/scripts/apply_stage15_16.py "project/JUJUTSU_CRAFT_V1_0"
 
-      - name: Package complete source tree
+      - name: Package complete Stage 16 source tree
         run: |
           set -euo pipefail
           cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE15_SOURCE_FOR_STAGE16.zip JUJUTSU_CRAFT_V1_0
+          zip -qr ../JUJUTSU_CRAFT_STAGE16_SOURCE.zip JUJUTSU_CRAFT_V1_0
 
-      - name: Export exact Stage 15 source diff for inspection
-        run: |
-          python - <<'PY'
-          import base64, gzip, pathlib, re
-          source = pathlib.Path(".github/scripts/apply_stage15_ten_shadows_mahoraga.py").read_text(encoding="utf-8")
-          match = re.search(r'PATCH_B64 = "([A-Za-z0-9+/=]+)"', source)
-          if not match:
-              raise SystemExit("PATCH_B64 was not found")
-          patch = gzip.decompress(base64.b64decode(match.group(1))).decode("utf-8")
-          pathlib.Path("STAGE15_SOURCE.patch").write_text(patch, encoding="utf-8")
-          for line in patch.splitlines():
-              if line.startswith("diff --git "):
-                  print(line)
-          print("Stage 15 patch lines:", len(patch.splitlines()))
-
-      - name: Upload Stage 15 patch diff
+      - name: Upload Stage 16 source artifact (no tests or build)
         uses: actions/upload-artifact@v4
         with:
-          name: jujutsu-craft-stage15-patch-diff
-          path: STAGE15_SOURCE.patch
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Upload source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage15-source
-          path: JUJUTSU_CRAFT_STAGE15_SOURCE_FOR_STAGE16.zip
+          name: jujutsu-craft-stage16-source
+          path: JUJUTSU_CRAFT_STAGE16_SOURCE.zip
           if-no-files-found: error
           retention-days: 7

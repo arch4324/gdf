@@ -129,6 +129,45 @@ def main():
     }''',
         "Stage 50 impaired reverse cursed technique")
 
+    # RCT must be castable during burnout; it pays a surcharge instead of being blocked by the normal CE gate.
+    combat = java / "combat/CombatService.java"
+    replace_once(combat,
+        '''        if (data.stat("burnout_ticks") > 0) {
+            player.sendSystemMessage(Component.literal("Техника выгорела. Подожди восстановления."));
+            return;
+        }''',
+        '''        boolean reverseTechnique = technique.id().equals("reverse_cursed_technique");
+        boolean impairedRct = reverseTechnique && data.stat("burnout_ticks") > 0;
+        if (data.stat("burnout_ticks") > 0 && !reverseTechnique) {
+            player.sendSystemMessage(Component.literal("Техника выгорела. Подожди восстановления."));
+            return;
+        }''',
+        "Stage 50 allow RCT during burnout")
+    replace_once(combat,
+        '''        int finalCost = costFor(data, slot);
+        if (!CursedEnergyService.spend(player, finalCost)) {
+            player.sendSystemMessage(Component.literal("Недостаточно CE или активировано выгорание."));
+            return;
+        }''',
+        '''        int finalCost = costFor(data, slot) + (impairedRct ? 12 + slot * 5 : 0);
+        if (impairedRct) {
+            if (data.cursedEnergy() < finalCost) {
+                player.sendSystemMessage(Component.literal("§cДля обратной техники при перегрузке требуется дополнительная CE."));
+                return;
+            }
+            player.setData(ModAttachments.SORCERER_DATA, data.withCursedEnergy(data.cursedEnergy() - finalCost));
+            AchievementService.addProgress(player, "ce_spent", finalCost);
+        } else if (!CursedEnergyService.spend(player, finalCost)) {
+            player.sendSystemMessage(Component.literal("Недостаточно CE или активировано выгорание."));
+            return;
+        }''',
+        "Stage 50 RCT surcharge during burnout")
+    domain = java / "domains/DomainService.java"
+    replace_once(domain,
+        '        OverloadService.addLoad(player, pact ? 100 : 25);',
+        '        OverloadService.addLoad(player, pact ? 55 : 25);',
+        "Stage 50 pact adds major but non-guaranteed critical strain")
+
     # Client-side pact shortcut and cooldown visibility.
     client_keys = java / "client/ClientModEvents.java"
     replace_once(client_keys,

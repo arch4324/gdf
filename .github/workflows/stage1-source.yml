@@ -234,3 +234,34 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE21_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 22 playable contract catalogue
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage22_contracts.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 22 contracts are integrated
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/docs/STAGE22_50_PLAYABLE_CONTRACTS_RU.md"
+          test -s "$ROOT/docs/catalogs/quest_catalog_50.json"
+          grep -q 'new QuestDefinition(' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
+          test "$(grep -c 'new QuestDefinition(' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java")" -eq 50
+          grep -q 'QuestService.onTrackedProgress(player, progressKey, amount);' "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          ! grep -q 'Экзамен школы\|Испытание школы' "$ROOT/src/main/java/ru/jujutsucraft/quests/QuestService.java"
+          echo "Stage 22: 50 live contracts and tracked progress source confirmed."
+
+      - name: Package complete Stage 22 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE22_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 22 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage22-source
+          path: JUJUTSU_CRAFT_STAGE22_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

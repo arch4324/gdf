@@ -14,7 +14,7 @@ PATCH_PARTS = (
     ".github/patches/v10/stage25.part1.b64",
     ".github/patches/v10/stage25.part2.b64",
 )
-EXPECTED_PATCH_SHA256 = "e94bda9674718ed3f90d32bc01c01a8f447e3cb70ac859d94a7affef9e302b3c"
+EXPECTED_PATCH_SHA256 = "fe7c584017dc52315999565e500c456530e227e387a068154e6058973931f970"
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -40,7 +40,7 @@ def main() -> int:
         root / "src/main/java/ru/jujutsucraft/progression/TechniqueMasteryService.java",
         root / "src/main/java/ru/jujutsucraft/combat/CombatService.java",
         root / "src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java",
-        root / "src/main/java/ru/jujutsucraft/domains/DomainService.java",
+        root / "src/main/java/ru/jujutsucraft/domains/DomainService.java",\n        root / "src/main/java/ru/jujutsucraft/entities/ShikigamiService.java",
     )
     missing = [str(path.relative_to(root)) for path in required if not path.is_file()]
     if missing:
@@ -48,7 +48,7 @@ def main() -> int:
     mastery = required[1].read_text(encoding="utf-8")
     combat = required[2].read_text(encoding="utf-8")
     abilities = required[3].read_text(encoding="utf-8")
-    domains = required[4].read_text(encoding="utf-8")
+    domains = required[4].read_text(encoding="utf-8")\n    summons = required[5].read_text(encoding="utf-8")
     for fragment in ("costDiscount(int mastery)", "damageBonusPercent(int mastery)", "nextThreshold(int mastery)"):
         if fragment not in mastery:
             raise RuntimeError(f"Stage 25 mastery tier fragment missing: {fragment}")
@@ -58,7 +58,7 @@ def main() -> int:
         raise RuntimeError("Stage 25 signature ability damage integration is missing.")
     if "TechniqueMasteryService.costDiscount" not in domains:
         raise RuntimeError("Stage 25 domain cost integration is missing.")
-    print(f"Stage 25 patch applied ({len(patch)} bytes; SHA-256 verified; mastery progression source present).")
+    if "TechniqueMasteryService.add(player, 1)" not in summons:\n        raise RuntimeError("Stage 25 successful shikigami summon mastery integration is missing.")\n    print(f"Stage 25 patch applied ({len(patch)} bytes; SHA-256 verified; mastery progression source present).")
     return 0
 
 if __name__ == "__main__":

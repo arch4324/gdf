@@ -105,10 +105,10 @@ replace("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java",
         "renderBackground(g);", "renderBackground(g, mouseX, mouseY, partialTick);")
 replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
         "new NearestAttackableTargetGoal<Monster>(this, Monster.class, 10, true, false, target -> validTarget(target))",
-        "new NearestAttackableTargetGoal<LivingEntity>(this, Monster.class, 10, true, false, target -> target instanceof Monster && validTarget(target))")
+        "new NearestAttackableTargetGoal<Monster>(this, Monster.class, 10, true, false, target -> target instanceof Monster monster && validTarget(monster))")
 replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
         "new NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class, 10, true, false, target -> isHostileNpc(target))",
-        "new NearestAttackableTargetGoal<LivingEntity>(this, SorcererNpc.class, 10, true, false, target -> target instanceof SorcererNpc npc && isHostileNpc(npc))")
+        "new NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class, 10, true, false, target -> target instanceof SorcererNpc npc && isHostileNpc(npc))")
 replace("src/main/java/ru/jujutsucraft/items/CursedToolItem.java",
         "void createRenderer(Consumer<GeoRenderProvider> consumer)",
         "void createGeoRenderer(Consumer<GeoRenderProvider> consumer)")
@@ -120,7 +120,7 @@ replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
 # The NPC target predicate is typed as LivingEntity by Minecraft's target goal API.
 replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
         "new NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class, 10, true, false,",
-        "new NearestAttackableTargetGoal<LivingEntity>(this, SorcererNpc.class, 10, true, false,")
+        "new NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class, 10, true, false,")
 replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
         "candidate -> candidate != this && !candidate.isCivilian() && !candidate.variantId().equals(\"tool_vendor\")",
         "candidate -> candidate instanceof SorcererNpc npc && npc != this && !npc.isCivilian() && !npc.variantId().equals(\"tool_vendor\")")
@@ -150,7 +150,7 @@ replace("tools/validate_expansion_11.py",
         "'createGeoRenderer' not in item")
 replace("tools/validate_npc_traits.py",
         '"NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class" in source and "!candidate.factionId().equals(factionId())" in source',
-        '"NearestAttackableTargetGoal<LivingEntity>(this, SorcererNpc.class" in source and "!npc.factionId().equals(factionId())" in source')
+        '"NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class" in source and "!npc.factionId().equals(factionId())" in source')
 replace("tools/validate_social_npc_expansion.py",
         "'!candidate.isCivilian()' in npc",
         "'candidate instanceof SorcererNpc npc' in npc and '!npc.isCivilian()' in npc")

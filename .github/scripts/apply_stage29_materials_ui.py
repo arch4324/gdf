@@ -132,10 +132,9 @@ def main() -> int:
                 line(g, "Остаток проклятой энергии: " + ClientSorcererData.materialResidue, left, y, 0xFFFFFFFF); y += 20;
                 line(g, "Ядро бедствия: " + ClientSorcererData.materialDisasterCore, left, y, 0xFFFFB36A); y += 20;
                 line(g, "Осколок души: " + ClientSorcererData.materialSoulFragment, left, y, 0xFF80D9FF); y += 20;
-                line(g, "Реликвия пальца: " + ClientSorcererData.materialFingerRelic, left, y, 0xFFFFD98A); y += 24;
+                line(g, "Реликвия пальца: " + ClientSorcererData.materialFingerRelic, left, y, 0xFFFFD98A); y += 18;
                 line(g, "Обмен на печати инструмента:", left, y, 0xFFB7B7C7); y += 18;
-                line(g, "5 остатков → 1 печать  |  Ядро / Душа → 2 печати", left, y, 0xFFFFFFFF); y += 18;
-                line(g, "Реликвия пальца → 4 печати. Кнопки обмена — внизу.", left, y, 0xFFFFFFFF);
+                line(g, "5 остатков → 1 печать | Ядро / Душа → 2 | Палец → 4", left, y, 0xFFFFFFFF);
             }
 '''
     screen = replace_once(screen, '            case "domains" -> {', material_case + '            case "domains" -> {', "materials page renderer")

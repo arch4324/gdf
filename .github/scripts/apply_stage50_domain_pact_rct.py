@@ -166,6 +166,18 @@ def main():
         '        OverloadService.addLoad(player, pact ? 100 : 25);',
         '        OverloadService.addLoad(player, pact ? 55 : 25);',
         "Stage 50 pact adds major but non-guaranteed critical strain")
+    replace_once(domain,
+        '''        ACTIVE.put(player.getUUID(), new ActiveDomain(player.serverLevel(), player.getUUID(), faction,
+                player.getX(), player.getY(), player.getZ(), def.name(), domainRadius, domainDuration, power + DomainMasteryService.level(data) * 5));
+        DomainMasteryService.recordActivation(player);''',
+        '''        ACTIVE.put(player.getUUID(), new ActiveDomain(player.serverLevel(), player.getUUID(), faction,
+                player.getX(), player.getY(), player.getZ(), def.name(), domainRadius, domainDuration, power + DomainMasteryService.level(data) * 5));
+        if (pact) {
+            SorcererData pactData = player.getData(ModAttachments.SORCERER_DATA);
+            player.setData(ModAttachments.SORCERER_DATA, pactData.withStat("domain_pact_active", 1));
+        }
+        DomainMasteryService.recordActivation(player);''',
+        "Stage 50 mark pact only after successful domain activation")
 
     # Client-side pact shortcut and cooldown visibility.
     client_keys = java / "client/ClientModEvents.java"
@@ -201,8 +213,12 @@ def main():
     hud = java / "client/ClientGameEvents.java"
     replace_once(hud,
         '        g.drawString(mc.font, "R — сменить   Z — применить" + (ClientSorcererData.infinityEnabled ? "  |  ∞ ON -" + ClientSorcererData.infinityLastCost + " CE/удар" : ""),',
-        '        g.drawString(mc.font, "R — сменить   Z — применить   K — обет домена" + (ClientSorcererData.infinityEnabled ? "  |  ∞ ON -" + ClientSorcererData.infinityLastCost + " CE/удар" : ""),',
+        '        g.drawString(mc.font, "R — сменить   Z — применить" + (ClientSorcererData.domainCooldownTicks > 0 ? "   K — обет домена" : "") + (ClientSorcererData.infinityEnabled ? "  |  ∞ ON -" + ClientSorcererData.infinityLastCost + " CE/удар" : ""),',
         "Stage 50 pact HUD hint")
+    replace_once(hud,
+        '        g.fill(x - 5, y - 5, x + 270, y + 135, 0x990A0B13);',
+        '        g.fill(x - 5, y - 5, x + 270, y + 155, 0x990A0B13);',
+        "Stage 50 extend HUD panel for cooldown line")
     replace_once(hud,
         '        if (ClientSorcererData.transformationActive) {',
         '        if (ClientSorcererData.domainCooldownTicks > 0) g.drawString(mc.font, "Домен КД: " + String.format(java.util.Locale.ROOT, "%.1f", ClientSorcererData.domainCooldownTicks / 20.0) + "с", x, y + 145, 0xFFB88CFF, true);\n        if (ClientSorcererData.transformationActive) {',
@@ -216,6 +232,7 @@ def main():
 - Обет удваивает стоимость CE, сокращает длительность домена на 25%, добавляет усиленную перегрузку и увеличивает выгорание после завершения.
 - Текущая перезарядка сохраняет точное оставшееся время и продолжает идти во время повторного домена.
 - Обет фиксируется только если раскрытие прошло проверку столкновения; проигрыш или ничья не оставляют флаг усиленного выгорания.
+- Флаг обета устанавливается только после успешного создания домена; интерфейс показывает подсказку K только во время перезарядки.
 - Обратная техника остаётся доступной при выгорании, но эффективность лечения и длительность эффектов снижаются; использование усиливает накопленную нагрузку.
 - Система не снимает существующее выгорание.
 - Source-only: компиляция и тесты Minecraft остаются частью Этапа 2.

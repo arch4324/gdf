@@ -69,7 +69,7 @@ def main():
         "Stage 50 preserve cooldown during pact")
     replace_once(domain,
         '        int domainDuration = def.durationTicks() + DomainMasteryService.durationBonus(data);',
-        '        int domainDuration = def.durationTicks() + DomainMasteryService.durationBonus(data);\\n        if (pact) domainDuration = Math.max(40, domainDuration * 3 / 4);',
+        '        int domainDuration = def.durationTicks() + DomainMasteryService.durationBonus(data);\n        if (pact) domainDuration = Math.max(40, domainDuration * 3 / 4);',
         "Stage 50 pact duration")
     replace_once(domain,
         '        OverloadService.addLoad(player, 25);',
@@ -92,7 +92,7 @@ def main():
     actions = java / "combat/ActionService.java"
     replace_once(actions,
         '            case "domain" -> DomainService.activate(player);',
-        '            case "domain" -> DomainService.activate(player);\\n            case "domain_pact" -> DomainService.activateWithPact(player);',
+        '            case "domain" -> DomainService.activate(player);\n            case "domain_pact" -> DomainService.activateWithPact(player);',
         "Stage 50 pact action route")
 
     rct = java / "combat/TechniqueAbilityService.java"
@@ -122,7 +122,7 @@ def main():
         if (burnout > 0) {
             p.setData(ModAttachments.SORCERER_DATA, p.getData(ModAttachments.SORCERER_DATA)
                     .withStat("burnout_ticks", Math.min(2400, burnout + 40 + slot * 10)));
-            OverloadService.addLoad(p, 12 + slot * 3);
+            ru.jujutsucraft.combat.OverloadService.addLoad(p, 12 + slot * 3);
             p.sendSystemMessage(Component.literal("§cПерегрузка замедляет обратную технику и усиливает нагрузку."));
         }
         visual(p, ParticleTypes.HAPPY_VILLAGER, 18 + slot * 6, SoundEvents.PLAYER_LEVELUP, 0.9F + slot * 0.08F);
@@ -144,7 +144,7 @@ def main():
     if status.exists():
         text = status.read_text(encoding="utf-8")
         if "Stage 50 — domain pact and impaired RCT" not in text:
-            status.write_text(text + "\\n\\n## Stage 50 — domain pact and impaired RCT\\n\\n- Domain cooldown uses five mastery tiers from 180s down to 120s.\\n- Binding vow recast doubles CE cost, reduces duration by 25%, preserves remaining cooldown and increases burnout/overload.\\n- RCT healing/effect duration is reduced during burnout and its use adds further strain without clearing existing burnout.\\n- Source-only integration; compile and runtime validation remain Stage 2.\\n", encoding="utf-8")
+            status.write_text(text + "\n\n## Stage 50 — domain pact and impaired RCT\n\n- Domain cooldown uses five mastery tiers from 180s down to 120s.\n- Binding vow recast doubles CE cost, reduces duration by 25%, preserves remaining cooldown and increases burnout/overload.\n- RCT healing/effect duration is reduced during burnout and its use adds further strain without clearing existing burnout.\n- Source-only integration; compile and runtime validation remain Stage 2.\n", encoding="utf-8")
     print("Stage 50 applied.")
     return 0
 

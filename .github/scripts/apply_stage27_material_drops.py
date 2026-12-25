@@ -15,7 +15,7 @@ PATCH_PARTS = (
     ".github/patches/v12/stage27.part2.b64",
     ".github/patches/v12/stage27.part3.b64",
 )
-EXPECTED_PATCH_SHA256 = "4022c85b4968a36ec84d1f325e6a37db3ef19415f5e2d9cd8d716da1cf85a0b4"
+EXPECTED_PATCH_SHA256 = "49f2554320a5a1bb40e480bdcec5de96a3a16cf659b82a1fd877b29deb206e25"
 
 def main() -> int:
     if len(sys.argv) != 2:

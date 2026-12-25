@@ -102,8 +102,8 @@ def patch_java(root):
  elif 'boolean combatReady = getTarget() != null' not in s: raise RuntimeError('NPC pose controller anchor missing')
  p.write_text(s,encoding='utf-8')
  v=root/'tools/validate_shikigami_system.py'; s=v.read_text(encoding='utf-8')
- old='check(\\'variant-specific animation controller\\', \\'variantId() + ".walk"\\' in entity and \\'variantId() + ".idle"\\' in entity)'
- new='check(\\'variant-specific animation controller\\', \\'variantId() + "." + pose\\' in entity and \\'getTarget() != null ? "combat_idle"\\' in entity)'
+ old="""check('variant-specific animation controller', 'variantId() + ".walk"' in entity and 'variantId() + ".idle"' in entity)"""
+ new="""check('variant-specific animation controller', 'variantId() + "." + pose' in entity and 'getTarget() != null ? "combat_idle"' in entity)"""
  if old in s: v.write_text(s.replace(old,new,1),encoding='utf-8')
  elif new not in s: raise RuntimeError('Shikigami validator assertion anchor missing')
 

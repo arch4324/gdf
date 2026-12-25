@@ -653,3 +653,40 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE35_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stages 36–42 progression expansion
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stages36_42.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stages 36–42 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          for doc in STAGE36_DOMAIN_MASTERY_RU.md STAGE37_SHIKIGAMI_BONDS_RU.md STAGE38_FACTION_REPUTATION_RANKS_RU.md STAGE39_STORY_CAMPAIGN_CHAPTERS_13_24_RU.md STAGE40_CURSED_TOOL_MASTERY_RU.md STAGE41_CE_CONTROL_TRAINING_RU.md STAGE42_DOMAIN_CLASH_RECORDS_RU.md; do
+            test -s "$ROOT/docs/$doc"
+          done
+          grep -q 'DomainMasteryService.recordActivation' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          grep -q 'ShikigamiBondService.recordSummon' "$ROOT/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java"
+          grep -q 'public static int toolDiscount' "$ROOT/src/main/java/ru/jujutsucraft/reputation/ReputationService.java"
+          test "$(grep -c 'new Mission(' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java")" -eq 24
+          grep -q 'CursedToolMasteryService.recordKill' "$ROOT/src/main/java/ru/jujutsucraft/events/GameEvents.java"
+          grep -q 'CursedEnergyControlService.recordSpend' "$ROOT/src/main/java/ru/jujutsucraft/energy/CursedEnergyService.java"
+          grep -q 'domain_clash_wins' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'domainMasteryLevel' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          echo "Stages 36–42: progression systems and B-menu synchronization confirmed."
+
+      - name: Package complete Stage 42 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE42_SOURCE.zip JUJUTSU_CRAFT_V1_0
+          unzip -tq ../JUJUTSU_CRAFT_STAGE42_SOURCE.zip
+
+      - name: Upload Stage 42 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage42-source
+          path: JUJUTSU_CRAFT_STAGE42_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

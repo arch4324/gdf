@@ -126,7 +126,7 @@ public final class ShikigamiBondService {
         "        ru.jujutsucraft.progression.TechniqueMasteryService.add(player, 1);\n        ShikigamiBondService.recordSummon(player, id);",
         "Stage 37 bond award")
 
-    # Stage 38 — faction reputation ranks and tool-purchase benefits.
+    # Stage 38 — informational faction reputation ranks.
     reputation = java / "reputation/ReputationService.java"
     replace_once(reputation, "    public static String label(String key) {", r'''    public static int rank(int reputation) {
         if (reputation >= 300) return 4;

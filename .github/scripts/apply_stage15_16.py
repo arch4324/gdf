@@ -38,7 +38,7 @@ def main() -> int:
         patch_file.flush()
         subprocess.run(
             ["git", "apply", "--whitespace=nowarn", patch_file.name],
-            cwd=root,
+            cwd=root.parent,
             check=True,
         )
 

@@ -475,6 +475,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jujutsu-craft-complete-source-stage52
-          path: JUJUTSU_CRAFT_STAGE51_COMPLETE_SOURCE.zip
+          path: JUJUTSU_CRAFT_STAGE52_COMPLETE_SOURCE.zip
           if-no-files-found: error
           retention-days: 7

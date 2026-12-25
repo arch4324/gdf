@@ -1,0 +1,68 @@
+name: JUJUTSU CRAFT Stage 1 source export
+
+on:
+  push:
+    branches:
+      - stage-15-ten-shadows-mahoraga
+    paths:
+      - ".github/workflows/stage1-source.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    name: Reassemble and export Stage 1 source
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project scripts
+        uses: actions/checkout@v4
+
+      - name: Download original source parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p source-parts
+          gh release download source-132mb --repo "${GITHUB_REPOSITORY}" --pattern 'JUJUTSU_CRAFT.part*.zip' --dir source-parts
+          for n in 01 02 03 04 05 06 07; do
+            test -s "source-parts/JUJUTSU_CRAFT.part${n}.zip"
+          done
+          test "$(find source-parts -maxdepth 1 -name 'JUJUTSU_CRAFT.part*.zip' -type f | wc -l)" -eq 7
+
+      - name: Reassemble source archive
+        run: |
+          set -euo pipefail
+          cat source-parts/JUJUTSU_CRAFT.part{01,02,03,04,05,06,07}.zip > JUJUTSU_CRAFT_SOURCE.zip
+          test "$(stat -c '%s' JUJUTSU_CRAFT_SOURCE.zip)" -eq 138138425
+          unzip -tq JUJUTSU_CRAFT_SOURCE.zip
+          mkdir -p project
+          unzip -q JUJUTSU_CRAFT_SOURCE.zip -d project
+          test -f project/JUJUTSU_CRAFT_V1_0/build.gradle
+
+      - name: Apply source implementation stages 11–15
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          python .github/scripts/apply_stage11_compile_repairs.py "$ROOT"
+          python .github/scripts/apply_stage12_selected_skill.py "$ROOT"
+          python .github/scripts/apply_stage13_domain_infinity.py "$ROOT"
+          python .github/scripts/apply_stage14_multidomain_clashes.py "$ROOT"
+          python .github/scripts/apply_stage15_ten_shadows_mahoraga.py "$ROOT"
+
+      - name: Package complete source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE15_SOURCE_FOR_STAGE16.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage15-source
+          path: JUJUTSU_CRAFT_STAGE15_SOURCE_FOR_STAGE16.zip
+          if-no-files-found: error
+          retention-days: 7

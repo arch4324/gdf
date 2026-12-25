@@ -43,7 +43,7 @@ rep("src/main/java/ru/jujutsucraft/combat/CombatService.java",
 
     public static void cast(ServerPlayer player, int slot) {
         if (slot < 1 || slot > 4) return;''',
-'''    static String cooldownKey(int slot) { return slot == 5 ? "domain_cooldown_ticks" : "ability_cooldown_" + slot; }
+'''    public static String cooldownKey(int slot) { return slot == 5 ? "domain_cooldown_ticks" : "ability_cooldown_" + slot; }
 
     public static int costFor(SorcererData data, int slot) {
         if (slot == 5) return ru.jujutsucraft.domains.DomainService.costFor(data);

@@ -79,6 +79,9 @@ jobs:
       - name: Apply Stage 12 selected-skill controls and HUD
         run: python .github/scripts/apply_stage12_selected_skill.py project/JUJUTSU_CRAFT_V1_0
 
+      - name: Apply Stage 13 domain HUD, scalable CE profiles and Infinity defense
+        run: python .github/scripts/apply_stage13_domain_infinity.py project/JUJUTSU_CRAFT_V1_0
+
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:

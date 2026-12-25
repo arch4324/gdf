@@ -670,7 +670,7 @@ jobs:
           grep -q 'ShikigamiBondService.recordSummon' "$ROOT/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java"
           grep -q 'public static int toolDiscount' "$ROOT/src/main/java/ru/jujutsucraft/reputation/ReputationService.java"
           test "$(grep -c 'new Mission(' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java")" -eq 24
-          grep -q 'CursedToolMasteryService.recordKill' "$ROOT/src/main/java/ru/jujutsucraft/events/GameEvents.java"
+          grep -q 'CharacterMasteryService.rankName' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           grep -q 'CursedEnergyControlService.recordSpend' "$ROOT/src/main/java/ru/jujutsucraft/energy/CursedEnergyService.java"
           grep -q 'domain_clash_wins' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
           grep -q 'domainMasteryLevel' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"

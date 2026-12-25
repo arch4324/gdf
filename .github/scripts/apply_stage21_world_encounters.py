@@ -31,7 +31,7 @@ def main() -> int:
         patch_file.write(patch)
         patch_file.flush()
         subprocess.run(
-            ["git", "apply", "--directory=project", "--whitespace=nowarn", patch_file.name],
+            ["git", "apply", "--whitespace=nowarn", patch_file.name],
             cwd=repo,
             check=True,
         )

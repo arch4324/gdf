@@ -401,3 +401,19 @@ jobs:
           grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/codex/CursedCodexService.java"
           echo "Stages 43–49: 36 story chapters, cosmetic titles, NPC milestones and Choso dossier confirmed."
 
+      - name: Export focused domain and energy source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-domain-energy-source
+          path: |
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/domains/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/energy/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/client/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/network/**
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/ActionService.java
+            project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
+            project/JUJUTSU_CRAFT_V1_0/docs/STAGE36_DOMAIN_MASTERY_RU.md
+            project/JUJUTSU_CRAFT_V1_0/docs/STAGE42_DOMAIN_CLASH_RECORDS_RU.md
+            project/JUJUTSU_CRAFT_V1_0/docs/STAGE49_SOURCE_HANDOFF_RU.md
+          if-no-files-found: error
+          retention-days: 7

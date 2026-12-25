@@ -67,7 +67,10 @@ def main() -> int:
     asrc = achievement_file.read_text(encoding="utf-8")
     imp = "import ru.jujutsucraft.quests.QuestService;"
     if imp not in asrc:
-        asrc = re.sub(r"(package [^;]+;\s*)", r"\\1\n" + imp + "\n", asrc, count=1)
+        package_match = re.search(r"package [^;]+;", asrc)
+        if not package_match:
+            raise RuntimeError("AchievementService package declaration not found.")
+        asrc = asrc.replace(package_match.group(0), package_match.group(0) + "\n\n" + imp, 1)
     if "QuestService.onTrackedProgress(player, progressKey, amount);" not in asrc:
         needle = "if (!unlocked.isEmpty()) PlayerSync.sync(player);"
         idx = asrc.find(needle)

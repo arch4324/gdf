@@ -72,6 +72,14 @@ jobs:
           set -euo pipefail
           python .github/scripts/apply_stage15_16.py "project/JUJUTSU_CRAFT_V1_0"
 
+      - name: Confirm Stage 15–16 source files are present
+        run: |
+          set -euo pipefail
+          test -s project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java
+          test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE15_TEN_SHADOWS_MAHORAGA_RITUAL_HUD_RU.md
+          test -s project/JUJUTSU_CRAFT_V1_0/docs/STAGE16_SHIKIGAMI_COMBAT_ROLES_RU.md
+          echo "Stage 15–16 implementation files confirmed in packaged source tree."
+
       - name: Package complete Stage 16 source tree
         run: |
           set -euo pipefail

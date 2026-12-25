@@ -42,7 +42,7 @@ public final class CursedCodexService {
     );
     private CursedCodexService() {}
 
-    public static int totalEntries() { return TechniquePool.all().size() + NPC_IDS.size() + SHIKIGAMI_IDS.size(); }
+    public static int totalEntries() { return TechniquePool.all().size() + NPC_IDS.size() + SHIKIGAMI_IDS.size() + 5; }
 
     private static void discover(ServerPlayer player, String key, String title, String category) {
         SorcererData data = player.getData(ModAttachments.SORCERER_DATA);

@@ -66,13 +66,13 @@ def main() -> int:
     if 'new Mission("shibuya_aftershock"' not in story_text:
         if story_text.count("new Mission(") != 24:
             raise RuntimeError(f"Stage 43: expected 24 existing missions, found {story_text.count('new Mission(')}")
-        closing = story_text.rfind("\\n    );")
+        closing = story_text.rfind("\n    );")
         if closing < 0:
             raise RuntimeError("Stage 43: campaign list closing marker not found")
         prefix = story_text[:closing].rstrip()
         if not prefix.endswith(")"):
             raise RuntimeError("Stage 43: final existing mission is malformed")
-        story_text = prefix + ",\\n" + missions.strip("\\n") + story_text[closing:]
+        story_text = prefix + ",\n" + missions.strip("\n") + story_text[closing:]
         story.write_text(story_text, encoding="utf-8")
     # Stage 44 — titles are derived from persistent profile progress, not combat buffs.
     title_service = java / "progression/PlayerTitleService.java"

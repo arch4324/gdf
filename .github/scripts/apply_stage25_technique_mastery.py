@@ -40,7 +40,8 @@ def main() -> int:
         root / "src/main/java/ru/jujutsucraft/progression/TechniqueMasteryService.java",
         root / "src/main/java/ru/jujutsucraft/combat/CombatService.java",
         root / "src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java",
-        root / "src/main/java/ru/jujutsucraft/domains/DomainService.java",\n        root / "src/main/java/ru/jujutsucraft/entities/ShikigamiService.java",
+        root / "src/main/java/ru/jujutsucraft/domains/DomainService.java",
+        root / "src/main/java/ru/jujutsucraft/entities/ShikigamiService.java",
     )
     missing = [str(path.relative_to(root)) for path in required if not path.is_file()]
     if missing:
@@ -48,7 +49,8 @@ def main() -> int:
     mastery = required[1].read_text(encoding="utf-8")
     combat = required[2].read_text(encoding="utf-8")
     abilities = required[3].read_text(encoding="utf-8")
-    domains = required[4].read_text(encoding="utf-8")\n    summons = required[5].read_text(encoding="utf-8")
+    domains = required[4].read_text(encoding="utf-8")
+    summons = required[5].read_text(encoding="utf-8")
     for fragment in ("costDiscount(int mastery)", "damageBonusPercent(int mastery)", "nextThreshold(int mastery)"):
         if fragment not in mastery:
             raise RuntimeError(f"Stage 25 mastery tier fragment missing: {fragment}")
@@ -58,7 +60,9 @@ def main() -> int:
         raise RuntimeError("Stage 25 signature ability damage integration is missing.")
     if "TechniqueMasteryService.costDiscount" not in domains:
         raise RuntimeError("Stage 25 domain cost integration is missing.")
-    if "TechniqueMasteryService.add(player, 1)" not in summons:\n        raise RuntimeError("Stage 25 successful shikigami summon mastery integration is missing.")\n    print(f"Stage 25 patch applied ({len(patch)} bytes; SHA-256 verified; mastery progression source present).")
+    if "TechniqueMasteryService.add(player, 1)" not in summons:
+        raise RuntimeError("Stage 25 successful shikigami summon mastery integration is missing.")
+    print(f"Stage 25 patch applied ({len(patch)} bytes; SHA-256 verified; mastery progression source present).")
     return 0
 
 if __name__ == "__main__":

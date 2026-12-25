@@ -675,17 +675,23 @@ jobs:
           grep -q 'domainMasteryLevel' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
           echo "Stages 36–42: progression systems and B-menu synchronization confirmed."
 
-      - name: Package complete Stage 42 source tree
+      - name: Apply Stages 43–49 campaign and identity expansion
         run: |
           set -euo pipefail
-          cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE42_SOURCE.zip JUJUTSU_CRAFT_V1_0
-          unzip -tq ../JUJUTSU_CRAFT_STAGE42_SOURCE.zip
+          python .github/scripts/apply_stages43_49.py "project/JUJUTSU_CRAFT_V1_0"
 
-      - name: Upload Stage 42 source artifact (no tests or build)
-        uses: actions/upload-artifact@v4
-        with:
-          name: jujutsu-craft-stage42-source
-          path: JUJUTSU_CRAFT_STAGE42_SOURCE.zip
-          if-no-files-found: error
-          retention-days: 7
+      - name: Confirm Stages 43–49 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          for doc in STAGE43_STORY_CAMPAIGN_CHAPTERS_25_36_RU.md STAGE44_PLAYER_TITLES_RU.md STAGE45_NPC_RELATIONSHIP_MILESTONES_RU.md STAGE46_CHARACTER_DOSSIERS_RU.md STAGE47_STORY_ACHIEVEMENTS_RU.md STAGE48_CAMPAIGN_ARC_STATUS_RU.md STAGE49_SOURCE_HANDOFF_RU.md; do
+            test -s "$ROOT/docs/$doc"
+          done
+          test "$(grep -c 'new Mission(' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java")" -eq 36
+          grep -q 'PlayerTitleService.title' "$ROOT/src/main/java/ru/jujutsucraft/network/PlayerSync.java"
+          grep -q 'ClientSorcererData.playerTitle' "$ROOT/src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java"
+          grep -q 'npc_trust_8' "$ROOT/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java"
+          grep -q 'story_arc_36' "$ROOT/src/main/java/ru/jujutsucraft/quests/StoryCampaignService.java"
+          grep -q 'case "choso"' "$ROOT/src/main/java/ru/jujutsucraft/codex/CursedCodexService.java"
+          echo "Stages 43–49: 36 story chapters, cosmetic titles, NPC milestones and Choso dossier confirmed."
+

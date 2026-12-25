@@ -43,7 +43,7 @@ jobs:
           unzip -q JUJUTSU_CRAFT_SOURCE.zip -d project
           test -f project/JUJUTSU_CRAFT_V1_0/build.gradle
 
-      - name: Apply source implementation stages 11–15
+      - name: Apply source implementation stages 11–14
         run: |
           set -euo pipefail
           ROOT="project/JUJUTSU_CRAFT_V1_0"
@@ -51,7 +51,25 @@ jobs:
           python .github/scripts/apply_stage12_selected_skill.py "$ROOT"
           python .github/scripts/apply_stage13_domain_infinity.py "$ROOT"
           python .github/scripts/apply_stage14_multidomain_clashes.py "$ROOT"
-          python .github/scripts/apply_stage15_ten_shadows_mahoraga.py "$ROOT"
+
+      - name: Package exact Stage 14 source baseline
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE14_BASELINE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 14 source baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage14-baseline
+          path: JUJUTSU_CRAFT_STAGE14_BASELINE.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Apply current Stage 15 patch for diff reference
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage15_ten_shadows_mahoraga.py "project/JUJUTSU_CRAFT_V1_0"
 
       - name: Package complete source tree
         run: |

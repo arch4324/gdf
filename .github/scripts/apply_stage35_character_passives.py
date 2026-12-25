@@ -34,7 +34,7 @@ public final class CharacterPassiveService {
         switch (family(id)) {
             case "yuji" -> effect(player, MobEffects.DAMAGE_BOOST, 0);
             case "megumi" -> { effect(player, MobEffects.MOVEMENT_SPEED, 0); effect(player, MobEffects.NIGHT_VISION, 0); }
-            case "nobara" -> { effect(player, MobEffects.DAMAGE_BOOST, 0); effect(player, MobEffects.HASTE, 0); }
+            case "nobara" -> { effect(player, MobEffects.DAMAGE_BOOST, 0); effect(player, MobEffects.MOVEMENT_SPEED, 0); }
             case "gojo" -> { effect(player, MobEffects.NIGHT_VISION, 0); effect(player, MobEffects.DAMAGE_RESISTANCE, 0); }
             case "yuta" -> effect(player, MobEffects.REGENERATION, 0);
             case "maki" -> { effect(player, MobEffects.MOVEMENT_SPEED, 1); effect(player, MobEffects.DAMAGE_BOOST, 0); }
@@ -51,7 +51,7 @@ public final class CharacterPassiveService {
             case "kusakabe" -> effect(player, MobEffects.DAMAGE_RESISTANCE, 0);
             case "kamo" -> { effect(player, MobEffects.MOVEMENT_SPEED, 0); effect(player, MobEffects.DAMAGE_BOOST, 0); }
             case "mai" -> effect(player, MobEffects.NIGHT_VISION, 0);
-            case "toji" -> { effect(player, MobEffects.MOVEMENT_SPEED, 1); effect(player, MobEffects.JUMP, 1); }
+            case "toji" -> { effect(player, MobEffects.MOVEMENT_SPEED, 1); effect(player, MobEffects.DAMAGE_RESISTANCE, 0); }
             case "geto" -> { effect(player, MobEffects.DAMAGE_RESISTANCE, 0); effect(player, MobEffects.ABSORPTION, 0); }
             case "choso" -> {
                 effect(player, MobEffects.REGENERATION, 0);

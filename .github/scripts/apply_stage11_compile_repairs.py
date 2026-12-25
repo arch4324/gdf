@@ -119,6 +119,9 @@ replace("src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java",
 
 # The NPC target predicate is typed as LivingEntity by Minecraft's target goal API.
 replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
+        "new NearestAttackableTargetGoal<SorcererNpc>(this, SorcererNpc.class, 10, true, false,",
+        "new NearestAttackableTargetGoal<LivingEntity>(this, SorcererNpc.class, 10, true, false,")
+replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",
         "candidate -> candidate != this && !candidate.isCivilian() && !candidate.variantId().equals(\"tool_vendor\")",
         "candidate -> candidate instanceof SorcererNpc npc && npc != this && !npc.isCivilian() && !npc.variantId().equals(\"tool_vendor\")")
 replace("src/main/java/ru/jujutsucraft/entities/SorcererNpc.java",

@@ -46,7 +46,7 @@ def main() -> int:
     if missing:
         raise FileNotFoundError("Stage 19 source files missing after patch: " + ", ".join(missing))
     source = required[0].read_text(encoding="utf-8")
-    if source.count('f("') != 9:
+    if sum(1 for line in source.splitlines() if line.strip().startswith('f("')) != 9:
         raise RuntimeError("Stage 19 should define exactly nine transformation pairs.")
     print(f"Stage 19 patch applied ({len(patch)} bytes; SHA-256 verified; required files present).")
     return 0

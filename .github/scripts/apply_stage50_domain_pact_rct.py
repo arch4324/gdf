@@ -62,9 +62,8 @@ def main():
     replace_once(domain,
         '''        player.setData(ModAttachments.SORCERER_DATA, afterSpend.withStat("domain_cooldown_ticks", DomainMasteryService.cooldownTicks(data, COOLDOWN_TICKS)));''',
         '''        int normalCooldown = DomainMasteryService.cooldownTicks(data, COOLDOWN_TICKS);
-        int nextCooldown = pact ? Math.max(cooldown, normalCooldown) : normalCooldown;
+        int nextCooldown = pact ? cooldown : normalCooldown;
         SorcererData cooldownData = afterSpend.withStat("domain_cooldown_ticks", nextCooldown);
-        if (pact) cooldownData = cooldownData.withStat("domain_pact_active", 1);
         player.setData(ModAttachments.SORCERER_DATA, cooldownData);''',
         "Stage 50 preserve cooldown during pact")
     replace_once(domain,
@@ -215,7 +214,8 @@ def main():
 - Перезарядка домена по мастерству: 180 / 165 / 150 / 135 / 120 секунд (уровни 0–4).
 - Обет повторного раскрытия доступен только пока домен на перезарядке.
 - Обет удваивает стоимость CE, сокращает длительность домена на 25%, добавляет усиленную перегрузку и увеличивает выгорание после завершения.
-- Текущая перезарядка не сбрасывается и не обнуляется обетом.
+- Текущая перезарядка сохраняет точное оставшееся время и продолжает идти во время повторного домена.
+- Обет фиксируется только если раскрытие прошло проверку столкновения; проигрыш или ничья не оставляют флаг усиленного выгорания.
 - Обратная техника остаётся доступной при выгорании, но эффективность лечения и длительность эффектов снижаются; использование усиливает накопленную нагрузку.
 - Система не снимает существующее выгорание.
 - Source-only: компиляция и тесты Minecraft остаются частью Этапа 2.

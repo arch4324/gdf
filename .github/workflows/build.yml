@@ -82,6 +82,9 @@ jobs:
       - name: Apply Stage 14 multi-domain clash logic
         run: python .github/scripts/apply_stage14_multidomain_clashes.py project/JUJUTSU_CRAFT_V1_0
 
+      - name: Apply Stage 15 Ten Shadows and Mahoraga ritual/HUD
+        run: python .github/scripts/apply_stage15_ten_shadows_mahoraga.py project/JUJUTSU_CRAFT_V1_0
+
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
@@ -112,6 +115,10 @@ jobs:
       - name: Run Stage 14 multi-domain regression checks
         working-directory: project/JUJUTSU_CRAFT_V1_0
         run: python tools/validate_domain_multiclash.py
+
+      - name: Run Stage 15 shikigami and Mahoraga ritual regression checks
+        working-directory: project/JUJUTSU_CRAFT_V1_0
+        run: python tools/validate_stage15_shikigami_ritual.py
 
       - name: Compile and package mod
         working-directory: project/JUJUTSU_CRAFT_V1_0

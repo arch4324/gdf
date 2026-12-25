@@ -163,12 +163,16 @@ rep("src/main/java/ru/jujutsucraft/client/ClientSorcererData.java",
 rep("src/main/java/ru/jujutsucraft/client/ClientGameEvents.java",
 '''        int slot = ClientSorcererData.selectedAbility;
         int cooldown = ClientSorcererData.abilityCooldowns[slot - 1];
-        g.drawString(mc.font, "Навык " + slot + "/4  |  CE: " + ClientSorcererData.abilityCosts[slot - 1] + "  |  КД: " + String.format(java.util.Locale.ROOT, "%.1f", cooldown / 20.0) + "с", x, y + 53, 0xFFB88CFF, true);
+        g.drawString(mc.font, "Навык " + slot + "/4  |  CE: " + ClientSorcererData.abilityCosts[slot - 1]
+                + "  |  КД: " + String.format(java.util.Locale.ROOT, "%.1f", cooldown / 20.0) + "с",
+                x, y + 53, 0xFFB88CFF, true);
         g.drawString(mc.font, "R — сменить навык   Z — использовать", x, y + 66, 0xFFB7B7C7, true);''',
 '''        int slot = ClientSorcererData.selectedAbility;
         int cooldown = ClientSorcererData.abilityCooldowns[slot - 1];
         String selectedName = slot == 5 ? "ДОМЕН" : "Навык " + slot;
-        g.drawString(mc.font, selectedName + "  |  CE: " + ClientSorcererData.abilityCosts[slot - 1] + "  |  КД: " + String.format(java.util.Locale.ROOT, "%.1f", cooldown / 20.0) + "с", x, y + 53, 0xFFB88CFF, true);
+        g.drawString(mc.font, selectedName + "  |  CE: " + ClientSorcererData.abilityCosts[slot - 1]
+                + "  |  КД: " + String.format(java.util.Locale.ROOT, "%.1f", cooldown / 20.0) + "с",
+                x, y + 53, 0xFFB88CFF, true);
         g.drawString(mc.font, "R — сменить   Z — применить" + (ClientSorcererData.infinityEnabled ? "  |  ∞ ON -" + ClientSorcererData.infinityLastCost + " CE/удар" : ""), x, y + 66, 0xFFB7B7C7, true);''')
 
 rep("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java",

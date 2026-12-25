@@ -410,6 +410,9 @@ jobs:
           grep -q 'activateWithPact' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
           grep -q 'domain_pact' "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
           grep -q 'Перегрузка замедляет обратную технику' "$ROOT/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java"
+          grep -q 'domain_pact_active", 1' "$ROOT/src/main/java/ru/jujutsucraft/domains/DomainService.java"
+          grep -q 'domainCooldownTicks > 0 ? "   K — обет домена"' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
+          grep -q 'y + 155' "$ROOT/src/main/java/ru/jujutsucraft/client/ClientGameEvents.java"
           test -s "$ROOT/docs/STAGE50_DOMAIN_PACT_RCT_RU.md"
           echo "Stage 50 domain cooldown, binding vow and impaired RCT source checks passed."
 

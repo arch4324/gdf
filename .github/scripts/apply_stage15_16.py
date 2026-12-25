@@ -27,6 +27,7 @@ def main() -> int:
 
     repo = Path(__file__).resolve().parents[2]
     root = Path(sys.argv[1]).resolve()
+    print(f"Stage 15–16 apply cwd={Path.cwd()} root={root} root_exists={root.is_dir()} build_gradle={(root / 'build.gradle').is_file()}")
     encoded = "".join((repo / part).read_text(encoding="ascii").strip() for part in PATCH_PARTS)
     patch = lzma.decompress(base64.b64decode(encoded, validate=True))
     digest = hashlib.sha256(patch).hexdigest()
@@ -42,6 +43,8 @@ def main() -> int:
             check=True,
         )
 
+    discovered = list(root.rglob("ShikigamiService.java")) if root.is_dir() else []
+    print("ShikigamiService candidates after patch:", [str(path) for path in discovered])
     required = (root / "src/main/java/ru/jujutsucraft/entities/ShikigamiService.java", root / "docs/STAGE15_TEN_SHADOWS_MAHORAGA_RITUAL_HUD_RU.md", root / "docs/STAGE16_SHIKIGAMI_COMBAT_ROLES_RU.md")
     missing = [str(path.relative_to(root)) for path in required if not path.is_file()]
     if missing:

@@ -33,14 +33,12 @@ jobs:
             --repo "${GITHUB_REPOSITORY}" \
             --pattern 'JUJUTSU_CRAFT.part*.zip' \
             --dir source-parts
-
           for n in 01 02 03 04 05 06 07; do
             test -s "source-parts/JUJUTSU_CRAFT.part${n}.zip" || {
               echo "::error::Missing source archive part ${n}"
               exit 1
             }
           done
-
           count=$(find source-parts -maxdepth 1 -type f -name 'JUJUTSU_CRAFT.part*.zip' | wc -l)
           test "$count" -eq 7 || {
             echo "::error::Expected 7 parts, found $count"
@@ -59,7 +57,6 @@ jobs:
             source-parts/JUJUTSU_CRAFT.part06.zip \
             source-parts/JUJUTSU_CRAFT.part07.zip \
             > JUJUTSU_CRAFT_SOURCE.zip
-
           actual_size=$(stat -c '%s' JUJUTSU_CRAFT_SOURCE.zip)
           expected_size=138138425
           echo "Source archive bytes: ${actual_size}"
@@ -81,6 +78,9 @@ jobs:
 
       - name: Apply Stage 13 domain HUD, scalable CE profiles and Infinity defense
         run: python .github/scripts/apply_stage13_domain_infinity.py project/JUJUTSU_CRAFT_V1_0
+
+      - name: Apply Stage 14 multi-domain clash logic
+        run: python .github/scripts/apply_stage14_multidomain_clashes.py project/JUJUTSU_CRAFT_V1_0
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -108,6 +108,10 @@ jobs:
       - name: Run project preflight
         working-directory: project/JUJUTSU_CRAFT_V1_0
         run: python tools/preflight.py
+
+      - name: Run Stage 14 multi-domain regression checks
+        working-directory: project/JUJUTSU_CRAFT_V1_0
+        run: python tools/validate_domain_multiclash.py
 
       - name: Compile and package mod
         working-directory: project/JUJUTSU_CRAFT_V1_0

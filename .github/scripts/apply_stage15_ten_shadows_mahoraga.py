@@ -7,4 +7,44 @@ with tempfile.NamedTemporaryFile(suffix=".patch") as patch_file:
     patch_file.write(patch_data)
     patch_file.flush()
     subprocess.run(["git", "apply", "--whitespace=nowarn", patch_file.name], cwd=root, check=True)
+
+# Ensure the dedicated regression validator is present in the recovered source tree.
+validator_text = r'''#!/usr/bin/env python3
+"""Static integration checks for Ten Shadows controls and Mahoraga ritual."""
+from pathlib import Path
+import sys
+root = Path(__file__).resolve().parents[1]
+java = root / "src/main/java/ru/jujutsucraft"
+service = (java / "entities/ShikigamiService.java").read_text()
+entity = (java / "entities/ShikigamiEntity.java").read_text()
+combat = (java / "combat/CombatService.java").read_text()
+actions = (java / "combat/ActionService.java").read_text()
+sync = (java / "network/PlayerSync.java").read_text()
+hud = (java / "client/ClientGameEvents.java").read_text()
+menu = (java / "client/SorcererTerminalScreen.java").read_text()
+checks = {
+    "ritual requires a second player or combat NPC": "player.getBoundingBox().inflate(24.0D)" in service and "assistant == null" in service,
+    "Mahoraga cannot be summoned before taming": 'selection("tamed_mahoraga").equals("true")' in service,
+    "ritual costs cursed energy": "CursedEnergyService.spend(player, 100)" in service,
+    "ritual participants are persisted on the entity": "JcRitualOwner" in entity and "JcRitualAssistant" in entity,
+    "Mahoraga attacks the ritual assistant only": "isRitualAssistant(victim)" in entity and "this::isRitualAssistant" in entity,
+    "successful ritual stores taming in player profile": 'withSelection("tamed_mahoraga", "true")' in entity,
+    "Ten Shadows slot one is the selected summon skill": 'slot == 1 && data.techniqueId().equals("ten_shadows")' in combat,
+    "B menu has shikigami controls": all(f'"{action}"' in actions for action in ["shikigami_next", "shikigami_summon", "shikigami_ritual", "shikigami_sit", "shikigami_dismiss"]),
+    "adaptation wheel requires crouch and sitting Mahoraga nearby": "player.isCrouching() && mahoraga.isOrderedToSit()" in service,
+    "wheel is rendered above player with particles": "displayAdaptationWheel" in entity and "Math.cos(angle)" in entity and "ParticleTypes.ENCHANT" in entity,
+    "HUD sync includes selected shikigami and readiness": "selected_shikigami" in sync and "mahoraga_ready" in sync,
+    "B menu contains shikigami page": 'case "shikigami"' in menu and 'Component.literal("Сикиг.")' in menu,
+    "HUD displays adaptation wheel prompt": "Колесо адаптации — Z" in hud,
+}
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + " | " + name)
+print(f"Stage 15 checks: {sum(checks.values())}/{len(checks)} PASS")
+sys.exit(0 if all(checks.values()) else 1)
+'''
+(root / "tools/validate_stage15_shikigami_ritual.py").write_text(validator_text, encoding="utf-8")
+# Drop accidental interpreter bytecode; it is not a source asset.
+import shutil
+shutil.rmtree(root / "tools/__pycache__", ignore_errors=True)
+
 print("Stage 15 Ten Shadows/Mahoraga patch applied.")

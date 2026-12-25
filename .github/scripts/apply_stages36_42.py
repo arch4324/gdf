@@ -144,21 +144,7 @@ public final class ShikigamiBondService {
             default -> "Незнакомец";
         };
     }
-    public static int toolDiscount(SorcererData data, String reputationKey) {
-        if (reputationKey == null || reputationKey.isBlank()) return 0;
-        return Math.max(0, rank(data.stat(reputationKey)) - 2);
-    }
     public static String label(String key) {''', "Stage 38 reputation rank methods")
-    tool = java / "tools/CursedToolService.java"
-    replace_once(tool,
-        "        int payableTokens = changingTool ? Math.max(0, tool.tokenCost() - trustDiscount) : 0;",
-        "        int reputationDiscount = changingTool && !id.equals(\"none\")\n                ? ru.jujutsucraft.reputation.ReputationService.toolDiscount(data, tool.reputationKey()) : 0;\n        int payableTokens = changingTool ? Math.max(0, tool.tokenCost() - trustDiscount - reputationDiscount) : 0;",
-        "Stage 38 tool discount")
-    replace_once(tool,
-        '        if (trustDiscount > 0) player.sendSystemMessage(Component.literal("§aСкидка за доверие торговца: -1 печать."));',
-        '        if (trustDiscount > 0) player.sendSystemMessage(Component.literal("§aСкидка за доверие торговца: -1 печать."));\n        if (reputationDiscount > 0) player.sendSystemMessage(Component.literal("§6Скидка за репутацию фракции: -" + reputationDiscount + " печати."));',
-        "Stage 38 discount feedback")
-
     # Stage 39 — extend the persistent story campaign without resetting completed progress.
     story = java / "quests/StoryCampaignService.java"
     replace_once(story,
@@ -208,50 +194,35 @@ public final class ShikigamiBondService {
 ''',
         "Stage 39 story chapters 13–24")
 
-    # Stage 40 — per-tool mastery, earned only while the matching item is held.
-    tool_mastery = java / "tools/CursedToolMasteryService.java"
-    tool_mastery.write_text(r'''package ru.jujutsucraft.tools;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import ru.jujutsucraft.data.ModAttachments;
+    # Stage 40 — character mastery ranks over the existing per-character ledger.
+    character_mastery = java / "characters/CharacterMasteryService.java"
+    character_mastery.write_text(r'''package ru.jujutsucraft.characters;
 import ru.jujutsucraft.data.SorcererData;
-import ru.jujutsucraft.network.PlayerSync;
-/** Per-tool use progression earned only while the selected tool is held. */
-public final class CursedToolMasteryService {
-    private static final int[] THRESHOLDS = {0, 5, 15, 30, 50};
-    private CursedToolMasteryService() {}
-    private static String key(String id) { return "cursed_tool_mastery_" + id; }
-    public static int xp(SorcererData d, String id) { return id == null || id.equals("none") ? 0 : d.stat(key(id)); }
-    public static int level(SorcererData d, String id) {
-        int xp = xp(d, id), level = 0;
+/** Read-only rank progression over the existing per-character mastery counter. */
+public final class CharacterMasteryService {
+    private static final int[] THRESHOLDS = {0, 20, 60, 120, 200};
+    private CharacterMasteryService() {}
+    public static int xp(SorcererData data) { return data.stat("character_mastery"); }
+    public static int level(SorcererData data) {
+        int xp = xp(data), level = 0;
         for (int i = 1; i < THRESHOLDS.length; i++) if (xp >= THRESHOLDS[i]) level = i;
         return level;
     }
-    public static int bonusPercent(SorcererData d, String id) { return level(d, id) * 2; }
-    public static void recordKill(ServerPlayer player) {
-        SorcererData data = player.getData(ModAttachments.SORCERER_DATA);
-        String id = data.selection("cursed_tool");
-        if (id.equals("none") || CursedToolService.damagePercent(player) <= 0) return;
-        int oldLevel = level(data, id);
-        SorcererData next = data.addStat(key(id), 1);
-        player.setData(ModAttachments.SORCERER_DATA, next);
-        int newLevel = level(next, id);
-        if (newLevel > oldLevel)
-            player.sendSystemMessage(Component.literal("§6Мастерство инструмента повышено: §e" + CursedToolService.find(id).name() + " · уровень " + newLevel + "/4"));
-        PlayerSync.sync(player);
+    public static int nextThreshold(SorcererData data) {
+        int level = level(data);
+        return level >= 4 ? 200 : THRESHOLDS[level + 1];
+    }
+    public static String rankName(int level) {
+        return switch (Math.max(0, Math.min(4, level))) {
+            case 4 -> "Мастер";
+            case 3 -> "Ветеран";
+            case 2 -> "Опытный";
+            case 1 -> "Ученик";
+            default -> "Новичок";
+        };
     }
 }
 ''', encoding="utf-8")
-    replace_once(tool,
-        "        return (main.is(expected) || off.is(expected)) ? tool.bonusPercent() : 0;",
-        "        return (main.is(expected) || off.is(expected))\n                ? tool.bonusPercent() + CursedToolMasteryService.bonusPercent(player.getData(ModAttachments.SORCERER_DATA), tool.id()) : 0;",
-        "Stage 40 apply tool mastery bonus")
-    events = java / "events/GameEvents.java"
-    replace_once(events,
-        '            AchievementService.addProgress(player, "total_kills", 1);',
-        '            AchievementService.addProgress(player, "total_kills", 1);\n            ru.jujutsucraft.tools.CursedToolMasteryService.recordKill(player);',
-        "Stage 40 tool mastery kill hook")
-
     # Stage 41 — CE control progression, trained by actual energy expenditure.
     ce_control = java / "energy/CursedEnergyControlService.java"
     ce_control.write_text(r'''package ru.jujutsucraft.energy;
@@ -314,10 +285,9 @@ public final class CursedEnergyControlService {
         '        tag.putInt("reputation_tokyo", d.stat("reputation_tokyo"));\n'
         '        tag.putInt("reputation_kyoto", d.stat("reputation_kyoto"));\n'
         '        tag.putInt("reputation_curses", d.stat("reputation_curses"));\n'
-        '        String selectedTool = d.selection("cursed_tool");\n'
-        '        tag.putString("cursed_tool_id", selectedTool);\n'
-        '        tag.putInt("cursed_tool_mastery_xp", ru.jujutsucraft.tools.CursedToolMasteryService.xp(d, selectedTool));\n'
-        '        tag.putInt("cursed_tool_mastery_level", ru.jujutsucraft.tools.CursedToolMasteryService.level(d, selectedTool));\n'
+        '        tag.putInt("character_mastery_xp", ru.jujutsucraft.characters.CharacterMasteryService.xp(d));\n'
+        '        tag.putInt("character_mastery_level", ru.jujutsucraft.characters.CharacterMasteryService.level(d));\n'
+        '        tag.putInt("character_mastery_next", ru.jujutsucraft.characters.CharacterMasteryService.nextThreshold(d));\n'
         '        tag.putInt("ce_control_xp", ru.jujutsucraft.energy.CursedEnergyControlService.xp(d));\n'
         '        tag.putInt("ce_control_level", ru.jujutsucraft.energy.CursedEnergyControlService.level(d));\n'
         '        tag.putInt("ce_control_next", ru.jujutsucraft.energy.CursedEnergyControlService.nextThreshold(d));\n'
@@ -332,8 +302,7 @@ public final class CursedEnergyControlService {
         '    public static int domainMasteryXp, domainMasteryLevel, domainMasteryNext;\n'
         '    public static int shikigamiBondXp, shikigamiBondLevel, shikigamiBondNext;\n'
         '    public static int reputationTokyo, reputationKyoto, reputationCurses;\n'
-        '    public static int cursedToolMasteryXp, cursedToolMasteryLevel;\n'
-        '    public static String cursedToolId = "none";\n'
+        '    public static int characterMasteryXp, characterMasteryLevel, characterMasteryNext;\n'
         '    public static int ceControlXp, ceControlLevel, ceControlNext;\n'
         '    public static int domainClashWins, domainClashLosses, domainClashDraws;',
         "Stages 36–42 client fields")
@@ -349,9 +318,9 @@ public final class CursedEnergyControlService {
         '        reputationTokyo = tag.getInt("reputation_tokyo");\n'
         '        reputationKyoto = tag.getInt("reputation_kyoto");\n'
         '        reputationCurses = tag.getInt("reputation_curses");\n'
-        '        cursedToolId = tag.getString("cursed_tool_id");\n'
-        '        cursedToolMasteryXp = tag.getInt("cursed_tool_mastery_xp");\n'
-        '        cursedToolMasteryLevel = tag.getInt("cursed_tool_mastery_level");\n'
+        '        characterMasteryXp = tag.getInt("character_mastery_xp");\n'
+        '        characterMasteryLevel = tag.getInt("character_mastery_level");\n'
+        '        characterMasteryNext = tag.getInt("character_mastery_next");\n'
         '        ceControlXp = tag.getInt("ce_control_xp");\n'
         '        ceControlLevel = tag.getInt("ce_control_level");\n'
         '        ceControlNext = tag.getInt("ce_control_next");\n'
@@ -387,23 +356,12 @@ public final class CursedEnergyControlService {
     replace_once(screen,
         '                line(g, clan.description(), left, y, 0xFFB7B7C7); y += 18;',
         '                line(g, clan.description(), left, y, 0xFFB7B7C7); y += 16;\n'
+        '                line(g, "Мастерство: " + ru.jujutsucraft.characters.CharacterMasteryService.rankName(ClientSorcererData.characterMasteryLevel) + " · " + ClientSorcererData.characterMasteryXp + "/" + ClientSorcererData.characterMasteryNext, left, y, 0xFFFFD98A); y += 16;\n'
         '                line(g, "Токио: " + ru.jujutsucraft.reputation.ReputationService.rankName(ClientSorcererData.reputationTokyo) + " (" + ClientSorcererData.reputationTokyo + ")", left, y, 0xFFFFD98A); y += 15;\n'
         '                line(g, "Киото: " + ru.jujutsucraft.reputation.ReputationService.rankName(ClientSorcererData.reputationKyoto) + " (" + ClientSorcererData.reputationKyoto + ")", left, y, 0xFF80D9FF); y += 15;\n'
         '                line(g, "Проклятые группы: " + ru.jujutsucraft.reputation.ReputationService.rankName(ClientSorcererData.reputationCurses) + " (" + ClientSorcererData.reputationCurses + ")", left, y, 0xFFB88CFF); y += 15;\n'
-        '                line(g, "Высокая репутация даёт скидку на инструменты своей фракции.", left, y, 0xFFB7B7C7);',
+        '                line(g, "Ранг отражает известность персонажа среди выбранной фракции.", left, y, 0xFFB7B7C7);',
         "Stage 38 reputation UI")
-    replace_once(screen,
-        '                line(g, "5 остатков → 1 печать | Ядро / Душа → 2 | Палец → 4", left, y, 0xFFFFFFFF);',
-        '                line(g, "5 остатков → 1 печать | Ядро / Душа → 2 | Палец → 4", left, y, 0xFFFFFFFF); y += 18;\n'
-        '                var selectedTool = ru.jujutsucraft.tools.CursedToolService.find(ClientSorcererData.cursedToolId);\n'
-        '                line(g, "Мастерство инструмента: " + (selectedTool == null ? "не выбран" : selectedTool.name()) + " · " + ClientSorcererData.cursedToolMasteryLevel + "/4 (" + ClientSorcererData.cursedToolMasteryXp + "/50 побед)", left, y, 0xFFFFD98A); y += 18;\n'
-        '                line(g, "Бонус мастерства: +" + (ClientSorcererData.cursedToolMasteryLevel * 2) + "% к урону навыков при удержании инструмента.", left, y, 0xFF80D9FF);',
-        "Stage 40 tool mastery UI")
-    replace_once(screen,
-        '                line(g, "Восприятие CE: " + ClientSorcererData.perception + "/4", left, y, 0xFFFFFFFF);',
-        '                line(g, "Восприятие CE: " + ClientSorcererData.perception + "/4", left, y, 0xFFFFFFFF); y += 16;\n'
-        '                line(g, "Контроль CE: " + ClientSorcererData.ceControlLevel + "/4 · опыт " + ClientSorcererData.ceControlXp + "/" + ClientSorcererData.ceControlNext, left, y, 0xFF80D9FF); y += 16;\n'
-        '                line(g, "Бонус восстановления: +" + ClientSorcererData.ceControlLevel + " CE/сек.", left, y, 0xFFFFD98A);',
         "Stage 41 CE control UI")
     replace_once(screen,
         '                    line(g, "Стоимость: " + domain.energyCost() + " CE", left, y, 0xFFFFD98A); y += 24;',
@@ -422,9 +380,9 @@ public final class CursedEnergyControlService {
     docs = {
       "STAGE36_DOMAIN_MASTERY_RU.md": "# Stage 36 — мастерство домена\n\nУспешная активация домена даёт 1 очко мастерства. Пороги пяти ступеней: 0, 3, 8, 15 и 25 активаций. Каждая ступень снижает цену на 2 CE, добавляет 1 блок радиуса и 1 секунду длительности, усиливает барьер и сокращает перезарядку (минимум 30 секунд). Прогресс и бонусы показаны во вкладке домена. Баланс и игровые проверки — Этап 2.\n",
       "STAGE37_SHIKIGAMI_BONDS_RU.md": "# Stage 37 — связь с сикигами\n\nКаждый из семи сикигами получает отдельный сохраняемый опыт связи. Опыт начисляется только за успешное создание нового призыва; повторное перемещение уже существующего существа не даёт опыт. Ступени открываются после 2, 5, 10 и 20 призывов и уменьшают стоимость призыва на 1 CE за уровень (максимум 4). Прогресс отображается во вкладке «Сикиг.». Баланс — Этап 2.\n",
-      "STAGE38_FACTION_REPUTATION_RANKS_RU.md": "# Stage 38 — ранги репутации фракций\n\nТри независимых трека (Токио, Киото, проклятые группы) получили пять рангов: Незнакомец, Известный, Надёжный, Уважаемый, Легенда. Пороги: 0, 25, 75, 150 и 300. Репутация соответствующей фракции даёт до двух печатей скидки при покупке инструмента; скидка торговца остаётся отдельной. Ранги отображаются во вкладке персонажа. Проверка экономики — Этап 2.\n",
+      "STAGE38_FACTION_REPUTATION_RANKS_RU.md": "# Stage 38 — ранги репутации фракций\n\nТри независимых трека (Токио, Киото, проклятые группы) получили пять рангов: Незнакомец, Известный, Надёжный, Уважаемый, Легенда. Пороги: 0, 25, 75, 150 и 300. Ранги показывают уровень известности в каждой фракции и не меняют доступ к предметам. Ранги отображаются во вкладке персонажа. Проверка экономики — Этап 2.\n",
       "STAGE39_STORY_CAMPAIGN_CHAPTERS_13_24_RU.md": "# Stage 39 — сюжетная кампания: главы 13–24\n\nКампания расширена с 12 до 24 последовательных глав. Игроки, завершившие первые 12 глав, продолжат с главы 13 без сброса профиля. Новые главы охватывают сикигами, проклятый арсенал, домены, ритуал Махораги, парирования, контакты, проклятия, враждебных магов, репутацию, рывки, время в мире и заключительный рубеж. Все цели используют существующие игровые счётчики; новые искусственные спавны не создаются. Проверка прохождения — Этап 2.\n",
-      "STAGE40_CURSED_TOOL_MASTERY_RU.md": "# Stage 40 — мастерство проклятых инструментов\n\nУ каждого проклятого инструмента отдельный сохраняемый счётчик. Победа засчитывается только если выбранный инструмент действительно находится в основной или второй руке. Пороги: 5, 15, 30 и 50 побед; каждая ступень даёт +2% к урону навыков при удержании инструмента (максимум +8%). Уровень отображается во вкладке материалов. Проверка урона — Этап 2.\n",
+      "STAGE40_CHARACTER_MASTERY_RANKS_RU.md": "# Stage 40 — ранги мастерства персонажа\n\nИспользуется существующий отдельный счётчик character_mastery для каждого персонажа. Пять рангов: Новичок, Ученик, Опытный, Ветеран и Мастер; пороги — 0, 20, 60, 120 и 200. Ранг и прогресс отображаются во вкладке персонажа. Новые боевые бонусы не добавляются до проверки баланса на Этапе 2.\n",
       "STAGE41_CE_CONTROL_TRAINING_RU.md": "# Stage 41 — тренировка контроля проклятой энергии\n\nОпыт контроля CE начисляется за фактический расход энергии. Пороги: 0, 250, 750, 1500 и 3000 CE. Каждая ступень повышает естественное восстановление на 1 CE/сек.; базовое восстановление — 2 CE/сек. Уровень и бонус отображаются в профиле. Проверка экономики и выгорания — Этап 2.\n",
       "STAGE42_DOMAIN_CLASH_RECORDS_RU.md": "# Stage 42 — статистика столкновений доменов\n\nПрофиль сохраняет победы, поражения и ничьи при столкновениях доменов. Победа засчитывается инициатору выигравшей стороны; поражение — владельцам подавленных барьеров; ничья — всем участникам разрушенных барьеров. Правила столкновения не менялись. Статистика отображается во вкладке «Дом.». Проверка многостороннего режима — Этап 2.\n"
     }
@@ -432,7 +390,7 @@ public final class CursedEnergyControlService {
     status = root / "docs/IMPLEMENTATION_STATUS.md"
     current = status.read_text(encoding="utf-8")
     if "Stage 36–42" not in current:
-        current += "\n\n## Stage 36–42 — progression expansion\n\n- Domain Mastery: five persistent ranks, CE/radius/duration/cooldown/power bonuses, B-menu readout.\n- Shikigami bonds: per-summon progression and summon-cost discounts; repeated repositioning does not farm XP.\n- Faction reputation: five ranks on three tracks and matching tool-purchase discounts.\n- Story campaign extended from 12 to 24 sequential chapters without resetting existing completion.\n- Cursed-tool mastery: held-tool kills grant up to +8% skill damage for that tool.\n- CE control: actual CE expenditure trains up to +4 CE/second natural regeneration.\n- Domain clash wins/losses/draws persist and appear in the domain page.\n- Source integration only; compilation, tests, balance, and Minecraft runtime remain Stage 2.\n"
+        current += "\n\n## Stage 36–42 — progression expansion\n\n- Domain Mastery: five persistent ranks, CE/radius/duration/cooldown/power bonuses, B-menu readout.\n- Shikigami bonds: per-summon progression and summon-cost discounts; repeated repositioning does not farm XP.\n- Faction reputation: five ranks on three tracks and matching tool-purchase discounts.\n- Story campaign extended from 12 to 24 sequential chapters without resetting existing completion.\n- Character mastery: five ranks use the existing per-character mastery ledger and appear in the B-menu; no new damage bonuses are introduced.\n- CE control: actual CE expenditure trains up to +4 CE/second natural regeneration.\n- Domain clash wins/losses/draws persist and appear in the domain page.\n- Source integration only; compilation, tests, balance, and Minecraft runtime remain Stage 2.\n"
         status.write_text(current, encoding="utf-8")
     print("Stages 36–42 applied: domain mastery, shikigami bonds, faction ranks, story 24, tool mastery, CE control, clash records.")
     return 0

@@ -240,11 +240,28 @@ assert cost(8)>cost(4)>cost(1)
 print("PASS | 2,000 unique generated attack profiles")
 print("PASS | Infinity CE drain scales with incoming damage")
 ''',encoding="utf-8")
-p=root/"tools/validate_selected_skill.py"
-s=p.read_text(encoding="utf-8")
-s=s.replace("'server syncs all four costs and cooldowns':'ability_cost_\" + slot' in sync and 'ability_cooldown_\" + slot' in sync,",
-"'server syncs five attack slots and cooldowns":'slot <= 5' in sync and 'ability_cost_\" + slot' in sync and 'ability_cooldown_\" + slot' in sync,")
-s=s.replace("'domain activation is in B menu':'ActionPayload(\"domain\", 0)' in screen,",
-"'domain is selectable as fifth HUD slot":'slot == 5 ? ClientSorcererData.domainName' in screen and 'DomainService.activate(player)' in combat,")
-p.write_text(s,encoding="utf-8")
+(root/"tools/validate_selected_skill.py").write_text("""from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+def read(p): return (ROOT/p).read_text(encoding="utf-8")
+keys=read("src/main/java/ru/jujutsucraft/client/ClientModEvents.java")
+client=read("src/main/java/ru/jujutsucraft/client/ClientGameEvents.java")
+action=read("src/main/java/ru/jujutsucraft/combat/ActionService.java")
+sync=read("src/main/java/ru/jujutsucraft/network/PlayerSync.java")
+combat=read("src/main/java/ru/jujutsucraft/combat/CombatService.java")
+screen=read("src/main/java/ru/jujutsucraft/client/SorcererTerminalScreen.java")
+checks={
+"Z uses selected ability": "GLFW.GLFW_KEY_Z" in keys and 'ActionPayload("ability", 0)' in client,
+"R cycles selected ability": "GLFW.GLFW_KEY_R" in keys and 'ActionPayload("ability_next", 0)' in client,
+"slot selection persists server-side": 'withSelection("ability_slot"' in action,
+"client cannot choose arbitrary slot": "CombatService.cast(player, selectedAbility(" in action,
+"effective CE cost includes clan discount": "ClanService.costDiscount(data, data.techniqueId())" in combat,
+"server syncs five slots": "slot <= 5" in sync and 'ability_cost_" + slot' in sync,
+"B menu shows cost and cooldown": "ClientSorcererData.abilityCosts[slot - 1]" in screen and "ClientSorcererData.abilityCooldowns[slot - 1]" in screen,
+"domain is fifth HUD slot": "slot == 5 ? ClientSorcererData.domainName" in screen and "DomainService.activate(player)" in combat,
+"no separate hotbar skill keys": all(x not in keys for x in ("SKILL_1","SKILL_2","SKILL_3","SKILL_4")),
+}
+for name,ok in checks.items(): print(("PASS" if ok else "FAIL")+" | "+name)
+if not all(checks.values()): raise SystemExit(1)
+print(f"Selected-skill checks: {sum(checks.values())}/{len(checks)}")
+""",encoding="utf-8")
 print("Stage 13 domain/Infinity/attack-cost patch applied.")

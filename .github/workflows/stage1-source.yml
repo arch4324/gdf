@@ -120,3 +120,32 @@ jobs:
           path: JUJUTSU_CRAFT_STAGE17_SOURCE.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Apply Stage 18 achievement progression
+        run: |
+          set -euo pipefail
+          python .github/scripts/apply_stage18_achievements.py "project/JUJUTSU_CRAFT_V1_0"
+
+      - name: Confirm Stage 18 source integration
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          test -s "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          test -s "$ROOT/docs/STAGE18_ACHIEVEMENTS_200_RU.md"
+          grep -q "out.size() != 200" "$ROOT/src/main/java/ru/jujutsucraft/achievements/AchievementService.java"
+          grep -q "achievement_page" "$ROOT/src/main/java/ru/jujutsucraft/combat/ActionService.java"
+          echo "Stage 18 achievement catalogue and progression source files confirmed."
+
+      - name: Package complete Stage 18 source tree
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../JUJUTSU_CRAFT_STAGE18_SOURCE.zip JUJUTSU_CRAFT_V1_0
+
+      - name: Upload Stage 18 source artifact (no tests or build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-craft-stage18-source
+          path: JUJUTSU_CRAFT_STAGE18_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 7

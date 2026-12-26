@@ -37,14 +37,13 @@ def has_geckolib_required_dependency(text: str) -> bool:
 def patch(project: Path) -> None:
     gradle = project / "build.gradle"
     meta_dir = project / "src/main/resources/META-INF"
-    candidates = [meta_dir / "neoforge.mods.toml", meta_dir / "mods.toml"]
+    candidates = list(project.rglob("neoforge.mods.toml")) + list(project.rglob("mods.toml"))
     metadata = next((path for path in candidates if path.is_file()), None)
-    if metadata is None and meta_dir.is_dir():
-        metadata = next(iter(meta_dir.glob("*mods.toml")), None)
     if not gradle.is_file():
         fail(f"build.gradle not found under {project}")
     if metadata is None:
-        fail(f"NeoForge mod metadata file not found under {meta_dir}")
+        discovered = [str(path.relative_to(project)) for path in project.rglob("*.toml")]
+        fail(f"NeoForge mod metadata file not found; TOML files discovered: {discovered}")
     source = gradle.read_text(encoding="utf-8")
     if COORD not in source:
         fail(f"expected existing GeckoLib dependency not found: {COORD}")

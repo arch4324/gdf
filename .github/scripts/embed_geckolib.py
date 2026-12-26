@@ -2,6 +2,7 @@
 """Embed GeckoLib 4.9.6 into JUJUTSU CRAFT using NeoForge Jar-in-Jar."""
 from __future__ import annotations
 import hashlib
+import io
 import re
 import sys
 import zipfile
@@ -21,7 +22,7 @@ def patch(project: Path) -> None:
     source = gradle.read_text(encoding="utf-8")
     if COORD not in source:
         fail(f"expected existing GeckoLib dependency not found: {COORD}")
-    if "jarJar(" in source and COORD in source:
+    if re.search(r'jarJar\\s*\\(\\s*implementation\\s*\\(\\s*["\\']' + re.escape(COORD), source):
         print("Jar-in-Jar declaration already exists; leaving build.gradle unchanged.")
     else:
         lines = source.splitlines()
@@ -34,24 +35,24 @@ def patch(project: Path) -> None:
             kept.append(line)
         if removed == 0:
             fail("could not isolate existing GeckoLib dependency line safely")
-        source = "\n".join(kept) + "\n"
-        match = re.search(r"(?m)^([ \t]*)dependencies\s*\{", source)
+        source = "\\n".join(kept) + "\\n"
+        match = re.search(r"(?m)^([ \\t]*)dependencies\\s*\\{", source)
         if not match:
             fail("no top-level dependencies { block found in build.gradle")
         indent = match.group(1) + "    "
         declaration = (
-            f'{indent}jarJar(implementation("{COORD}")) {{\n'
-            f'{indent}    version {{ strictly \'{VERSION_RANGE}\' }}\n'
-            f'{indent}}}\n'
+            f'{indent}jarJar(implementation("{COORD}")) {{\\n'
+            f'{indent}    version {{ strictly \'{VERSION_RANGE}\' }}\\n'
+            f'{indent}}}\\n'
         )
         pos = match.end()
-        source = source[:pos] + "\n" + declaration + source[pos:]
+        source = source[:pos] + "\\n" + declaration + source[pos:]
         gradle.write_text(source, encoding="utf-8")
         print("Replaced external GeckoLib dependency with a pinned Jar-in-Jar dependency.")
 
     toml = metadata.read_text(encoding="utf-8")
     blocks = re.split(r"(?=^\\[\\[)", toml, flags=re.MULTILINE)
-    gecko_blocks = [b for b in blocks if re.search(r'(?m)^modId\\s*=\\s*["\\']geckolib["\\']', b)]
+    gecko_blocks = [b for b in blocks if re.search(r'(?m)^modId\\s*=\\s*"geckolib"', b)]
     if not gecko_blocks:
         props = {}
         prop_file = project / "gradle.properties"
@@ -64,17 +65,17 @@ def patch(project: Path) -> None:
         if not mod_id:
             fail("could not determine mod_id to declare required GeckoLib dependency")
         toml += (
-            f"\n[[dependencies.{mod_id}]]\n"
-            'modId="geckolib"\n'
-            'type="required"\n'
-            'versionRange="[4.9.6,)"\n'
-            'ordering="AFTER"\n'
-            'side="BOTH"\n'
+            f"\\n[[dependencies.{mod_id}]]\\n"
+            'modId="geckolib"\\n'
+            'type="required"\\n'
+            'versionRange="[4.9.6,)"\\n'
+            'ordering="AFTER"\\n'
+            'side="BOTH"\\n'
         )
         metadata.write_text(toml, encoding="utf-8")
         print("Added required GeckoLib 4.9.6 mod dependency metadata.")
     else:
-        if not any(re.search(r'(?m)^type\\s*=\\s*["\\']required["\\']', b) for b in gecko_blocks):
+        if not any(re.search(r'(?m)^type\\s*=\\s*"required"', b) for b in gecko_blocks):
             fail("existing GeckoLib metadata dependency is not marked required")
         print("Required GeckoLib dependency metadata already exists.")
 
@@ -82,26 +83,22 @@ def verify(jar_path: Path) -> None:
     if not jar_path.is_file():
         fail(f"built mod JAR not found: {jar_path}")
     with zipfile.ZipFile(jar_path) as outer:
-        names = outer.namelist()
-        nested = [n for n in names if n.startswith("META-INF/jarjar/") and n.endswith(".jar")]
+        nested = [n for n in outer.namelist() if n.startswith("META-INF/jarjar/") and n.endswith(".jar")]
         if not nested:
             fail("no nested JAR found under META-INF/jarjar/")
         found = []
         for name in nested:
-            data = outer.read(name)
-            import io
             try:
-                with zipfile.ZipFile(io.BytesIO(data)) as inner:
+                with zipfile.ZipFile(io.BytesIO(outer.read(name))) as inner:
                     inner_names = set(inner.namelist())
                     license_ok = any(n.upper().endswith("GECKOLIB_LICENSE") for n in inner_names)
-                    toml_names = [n for n in inner_names if n.endswith("neoforge.mods.toml")]
                     mod_ok = False
-                    for tn in toml_names:
+                    for tn in (n for n in inner_names if n.endswith("neoforge.mods.toml")):
                         content = inner.read(tn).decode("utf-8", "replace")
-                        if re.search(r'(?m)^modId\\s*=\\s*["\\']geckolib["\\']', content):
+                        if re.search(r'(?m)^modId\\s*=\\s*"geckolib"', content):
                             mod_ok = True
                     if license_ok and mod_ok:
-                        found.append((name, len(data)))
+                        found.append((name, len(outer.read(name))))
             except zipfile.BadZipFile:
                 continue
         if len(found) != 1:

@@ -5,6 +5,7 @@ on:
     branches:
       - stage-15-ten-shadows-mahoraga
       - stage-54-audit-fixes
+      - stage-55-audit-fixes
     paths:
       - ".github/workflows/stage1-source.yml"
       - ".github/scripts/**"
@@ -469,10 +470,23 @@ jobs:
           test -s "$ROOT/docs/STAGE54_AUDIT_FIXES_RU.md"
           echo "Stage 54 audit fixes and all static regression checks passed."
 
+      - name: Apply Stage 55 confirmed audit fixes
+        run: |
+          set -euo pipefail
+          ROOT="project/JUJUTSU_CRAFT_V1_0"
+          base64 -d .github/patches/v15/stage55_audit_fixes.patch.gz.b64 | gzip -dc > /tmp/stage55_audit_fixes.patch
+          patch -p1 -d "$ROOT" < /tmp/stage55_audit_fixes.patch
+          python -m py_compile "$ROOT/tools/validate_stage55_audit_fixes.py"
+          python "$ROOT/tools/validate_stage55_audit_fixes.py"
+          python "$ROOT/tools/validate_npc_wiring.py"
+          python "$ROOT/tools/preflight.py"
+          test -s "$ROOT/docs/STAGE55_AUDIT_FIXES_RU.md"
+          echo "Stage 55 audit fixes and static regression checks passed."
+
       - name: Export focused domain and energy source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: jujutsu-domain-energy-source
+          name: jujutsu-domain-energy-source-stage55
           path: |
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/domains/**
             project/JUJUTSU_CRAFT_V1_0/src/main/java/ru/jujutsucraft/energy/**
@@ -496,11 +510,11 @@ jobs:
         run: |
           set -euo pipefail
           cd project
-          zip -qr ../JUJUTSU_CRAFT_STAGE54_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
+          zip -qr ../JUJUTSU_CRAFT_STAGE55_COMPLETE_SOURCE.zip JUJUTSU_CRAFT_V1_0
       - name: Upload complete Stage 1 source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: jujutsu-craft-complete-source-stage54
+          name: jujutsu-craft-complete-source-stage55
           path: JUJUTSU_CRAFT_STAGE54_COMPLETE_SOURCE.zip
           if-no-files-found: error
           retention-days: 7

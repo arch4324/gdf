@@ -1,0 +1,37 @@
+--- a/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
++++ b/src/main/java/ru/jujutsucraft/combat/TechniqueAbilityService.java
+@@ -160,7 +160,7 @@
+             case 3 -> { p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 140, 1)); p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1)); }
+             case 4 -> { area(p, 9, 13.0F, t -> { t.knockback(1.3, t.getX() - p.getX(), t.getZ() - p.getZ()); slow(t, 50, 1); }); }
+         }
+-        visual(p, ParticleTypes.REVERSE_PORTAL, 24 + slot * 6, SoundEvents.GENERIC_EXPLODE, 0.55F + slot * 0.1F);
++        visual(p, ParticleTypes.REVERSE_PORTAL, 24 + slot * 6, SoundEvents.GENERIC_EXPLODE.value(), 0.55F + slot * 0.1F);
+     }
+ 
+     private static void shrine(ServerPlayer p, int slot) {
+@@ -185,12 +185,12 @@
+ 
+     private static void flames(ServerPlayer p, int slot) {
+         switch (slot) {
+-            case 1 -> single(p, 13, 4.0F, t -> t.setSecondsOnFire(3));
+-            case 2 -> forward(p, 10, 0.4, 7.0F, t -> t.setSecondsOnFire(4));
++            case 1 -> single(p, 13, 4.0F, t -> t.igniteFor(3));
++            case 2 -> forward(p, 10, 0.4, 7.0F, t -> t.igniteFor(4));
+             case 3 -> { p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 180, 0)); p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 80, 0)); }
+-            case 4 -> area(p, 8, 12.0F, t -> { t.setSecondsOnFire(6); t.knockback(0.8, t.getX() - p.getX(), t.getZ() - p.getZ()); });
++            case 4 -> area(p, 8, 12.0F, t -> { t.igniteFor(6); t.knockback(0.8, t.getX() - p.getX(), t.getZ() - p.getZ()); });
+         }
+-        visual(p, ParticleTypes.FLAME, 22 + slot * 8, SoundEvents.GENERIC_EXPLODE, 0.8F + slot * 0.07F);
++        visual(p, ParticleTypes.FLAME, 22 + slot * 8, SoundEvents.GENERIC_EXPLODE.value(), 0.8F + slot * 0.07F);
+     }
+ 
+     private static void plants(ServerPlayer p, int slot) {
+@@ -301,7 +301,7 @@
+             case 3 -> single(p, 15, 11.0F, t -> { slow(t, 55, 1); t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0)); });
+             case 4 -> forward(p, 20, 0.2, 18.0F, t -> t.knockback(1.1, t.getX() - p.getX(), t.getZ() - p.getZ()));
+         }
+-        visual(p, ParticleTypes.CRIT, 24 + slot * 7, SoundEvents.GENERIC_EXPLODE, 0.65F + slot * 0.07F);
++        visual(p, ParticleTypes.CRIT, 24 + slot * 7, SoundEvents.GENERIC_EXPLODE.value(), 0.65F + slot * 0.07F);
+     }
+ 
+     private static void contract(ServerPlayer p, int slot) {

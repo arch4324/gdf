@@ -6,6 +6,7 @@ on:
       - stage-15-ten-shadows-mahoraga
       - stage-54-audit-fixes
       - stage-55-audit-fixes
+      - stage-56-reliability-world-story
     paths:
       - ".github/workflows/stage1-source.yml"
       - ".github/scripts/**"

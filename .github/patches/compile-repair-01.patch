@@ -15,11 +15,11 @@
          switch (slot) {
 -            case 1 -> single(p, 13, 4.0F, t -> t.setSecondsOnFire(3));
 -            case 2 -> forward(p, 10, 0.4, 7.0F, t -> t.setSecondsOnFire(4));
-+            case 1 -> single(p, 13, 4.0F, t -> t.igniteFor(3));
-+            case 2 -> forward(p, 10, 0.4, 7.0F, t -> t.igniteFor(4));
++            case 1 -> single(p, 13, 4.0F, t -> t.igniteForSeconds(3.0F));
++            case 2 -> forward(p, 10, 0.4, 7.0F, t -> t.igniteForSeconds(4.0F));
              case 3 -> { p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 180, 0)); p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 80, 0)); }
 -            case 4 -> area(p, 8, 12.0F, t -> { t.setSecondsOnFire(6); t.knockback(0.8, t.getX() - p.getX(), t.getZ() - p.getZ()); });
-+            case 4 -> area(p, 8, 12.0F, t -> { t.igniteFor(6); t.knockback(0.8, t.getX() - p.getX(), t.getZ() - p.getZ()); });
++            case 4 -> area(p, 8, 12.0F, t -> { t.igniteForSeconds(6.0F); t.knockback(0.8, t.getX() - p.getX(), t.getZ() - p.getZ()); });
          }
 -        visual(p, ParticleTypes.FLAME, 22 + slot * 8, SoundEvents.GENERIC_EXPLODE, 0.8F + slot * 0.07F);
 +        visual(p, ParticleTypes.FLAME, 22 + slot * 8, SoundEvents.GENERIC_EXPLODE.value(), 0.8F + slot * 0.07F);

@@ -1,0 +1,1533 @@
+diff --git a/IMPLEMENTATION_STATUS.md b/IMPLEMENTATION_STATUS.md
+index 5447e97..2a9b760 100644
+--- a/IMPLEMENTATION_STATUS.md
++++ b/IMPLEMENTATION_STATUS.md
+@@ -14,3 +14,10 @@
+ - Aligned domain mastery power between clash comparison and active-domain storage.
+ - Added `tools/validate_stage55_audit_fixes.py` and `docs/STAGE55_AUDIT_FIXES_RU.md`.
+ - Static checks only until the Stage 55 workflow runs; Gradle and Minecraft runtime tests remain required.
++
++## Stage 56B — World Story, Animation & VFX
++- Added persistent world-level Shibuya story phases and outcomes, server-tick progression, opt-in join/status/start commands, and bounded NPC encounter spawning for Dagon/Mahito arcs.
++- Added bespoke `domain_cast`, `awakening`, and `finisher` clips for all 23 NPC/shikigami animation sets; wired boss phase and Mahoraga adaptation triggers.
++- Improved boss phase VFX with bounded radial particle rings and layered center bursts.
++- Static checks: Stage 56B 20/20; full preflight 37/37.
++- Not compiled or runtime-tested: Gradle is unavailable in the current environment.
+diff --git a/docs/STAGE56A_PERSISTENT_SHIKIGAMI_REGISTRY_RU.md b/docs/STAGE56A_PERSISTENT_SHIKIGAMI_REGISTRY_RU.md
+new file mode 100644
+index 0000000..3d35e7f
+--- /dev/null
++++ b/docs/STAGE56A_PERSISTENT_SHIKIGAMI_REGISTRY_RU.md
+@@ -0,0 +1,18 @@
++# Stage 56A — Постоянный реестр сикигами
++
++## Что изменено
++
++- Добавлен `ShikigamiWorldData`: единый `SavedData` реестра на уровне мира. Он хранит UUID владельца, UUID сикигами, вариант, измерение и историю ранее зарегистрированных слотов.
++- Реестр не считает сущность погибшей только потому, что её чанк не загружен. Активная запись переживает выгрузку чанка, смену измерения и перезапуск сервера.
++- Смерть сикигами удаляет запись из реестра даже тогда, когда владелец не в сети. При следующем входе tombstone позволяет безопасно очистить старый маркер в данных игрока.
++- Сверка уже загруженных сущностей выполняется при входе игрока, а не при каждом призыве. Обычный вызов призыва проверяет UUID напрямую, не сканируя все сущности мира.
++- Обычный призыв и ритуал Махораги регистрируют сущность после успешного добавления в мир. Если списание CE не удалось, запись и временная сущность откатываются.
++- Реестр остаётся авторитетным для слота варианта; Махорага по-прежнему занимает отдельный слот.
++
++## Миграция старых сохранений
++
++У сохранений до Stage 56 нет мирового реестра. При входе Stage 56 принимает во внимание уже загруженных сикигами и регистрирует их. Старый UUID-маркер, сущность которого не загружена, намеренно не сбрасывается автоматически: старый формат не хранит измерение и координаты, поэтому невозможно доказать, что сущность умерла, а не находится в выгруженном чанке. Это консервативное поведение предотвращает дублирование. Новые записи Stage 56 имеют полноценную историю и очищаются после подтверждённой смерти.
++
++## Проверки и ограничения
++
++`tools/validate_stage56_shikigami_registry.py` проверяет статическую интеграцию. `tools/preflight.py` запускает весь набор проверок. Эти проверки не заменяют Gradle-компиляцию, запуск Minecraft, тест перезапуска мира или мультиплеерный тест. Они не заявляются как выполненные до фактического запуска.
+diff --git a/docs/STAGE56B_WORLD_STORY_ANIMATION_VFX_RU.md b/docs/STAGE56B_WORLD_STORY_ANIMATION_VFX_RU.md
+new file mode 100644
+index 0000000..a795852
+--- /dev/null
++++ b/docs/STAGE56B_WORLD_STORY_ANIMATION_VFX_RU.md
+@@ -0,0 +1,43 @@
++# JUJUTSU CRAFT — Stage 56B: World Story, Animation & VFX Pass
++
++## Scope
++
++Stage 56B builds on Stage 56A and keeps the existing 36-chapter personal campaign separate. The new shared story is one server-world state machine; it is not copied into every player's personal quest counters.
++
++## Shared Shibuya campaign
++
++- `WorldStoryData` is stored in overworld `SavedData`: phase, current event, start tick, participant UUIDs, contributors and resolved event outcomes.
++- `WorldStoryDirector` advances from the server tick, not from individual player ticks. It continues when nobody is online and resumes from saved world time after a restart.
++- Timeline: warning/prelude → Gojo sealed → Dagon confrontation → Yuji vs Mahito → aftermath → complete.
++- Each event has a bounded duration. If nobody joins, the event receives `NPC_AUTONOMOUS_NO_PLAYERS`; if players join but do not alter the confrontation, it receives `NPC_AUTONOMOUS_PLAYERS_DID_NOT_CHANGE_OUTCOME`.
++- `/jcraft story start` (operator permission) starts a new arc; `/jcraft story join` opts the player into the current event; `/jcraft story status` shows the current phase.
++- Dagon and Mahito encounters spawn only their existing registered NPC actors plus the supported sorcerer roster. Loaded named NPCs are reused to avoid duplicate copies. A persistent per-phase encounter-spawn flag prevents reconnects from creating another actor group.
++- Defeating the active event boss after joining records a player intervention. The shared outcome is stored independently from personal XP, contracts and the 36-chapter campaign.
++
++## Animation pass
++
++- Added `domain_cast`, `awakening` and `finisher` clips to all 23 NPC/shikigami model animation sets.
++- Clips are authored against bones present in each corresponding geometry; the static validator checks every reference.
++- Boss phase 2 triggers `domain_cast`; phase 3 triggers `awakening`.
++- Mahoraga's adaptation milestones (2/4/6/8 hits in a damage family) trigger the new awakening clip.
++- The existing idle/walk/combat/attack/hurt/ability clips remain in place.
++
++## VFX pass
++
++- Boss phase transitions now use a layered radial particle ring, a secondary vertical soul burst and the existing per-boss particle identity.
++- The effect remains server-authoritative and bounded (18 or 28 ring points) to avoid unbounded particle work.
++- Existing sound registry and sound events remain unchanged.
++
++## Static validation
++
++- `tools/validate_stage56b_world_story_visuals.py`: 18/18 checks.
++- `tools/validate_visual_assets.py`: geometry/animation/texture references pass.
++- `tools/validate_boss_phases.py`: phase and animation trigger checks pass.
++- Full preflight: 37/37.
++
++## Known limits / not claimed
++
++- The first shared-story slice currently provides persistent phases, opt-in participation, event NPC spawn and boss-defeat outcome recording. It does not yet reproduce every anime scene, scripted dialogue/cinematic, Maki/Nanami/Naobito-specific character encounters, or a full district-scale Shibuya map.
++- Event actor spawn uses the joining player's current overworld location because a canonical Shibuya map coordinate system is not yet defined in this source.
++- Animation clips and particles have only static/source validation. GeckoLib playback, client rendering, FPS, multiplayer synchronization and balance require Gradle compilation and in-game tests.
++- The current environment has Java 21 but no installed Gradle executable or wrapper, so no compilation result is claimed.
+diff --git a/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java b/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java
+index 87a7e2d..38d5c88 100644
+--- a/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java
++++ b/src/main/java/ru/jujutsucraft/commands/JujutsuCommands.java
+@@ -78,6 +78,21 @@ public final class JujutsuCommands {
+                     ctx.getSource().sendSuccess(() -> Component.literal("Создан NPC: " + id), false);
+                     return 1;
+                 })))
++            .then(Commands.literal("story")
++                .then(Commands.literal("status").executes(ctx -> {
++                    ServerPlayer player = ctx.getSource().getPlayerOrException();
++                    player.sendSystemMessage(Component.literal(ru.jujutsucraft.quests.WorldStoryDirector.status(player.serverLevel())));
++                    return 1;
++                }))
++                .then(Commands.literal("join").executes(ctx -> {
++                    return ru.jujutsucraft.quests.WorldStoryDirector.join(ctx.getSource().getPlayerOrException()) ? 1 : 0;
++                }))
++                .then(Commands.literal("start").requires(source -> source.hasPermission(2)).executes(ctx -> {
++                    ServerPlayer player = ctx.getSource().getPlayerOrException();
++                    boolean started = ru.jujutsucraft.quests.WorldStoryDirector.start(player.serverLevel());
++                    if (!started) player.sendSystemMessage(Component.literal("§cМировая арка уже активна."));
++                    return started ? 1 : 0;
++                })))
+             .then(Commands.literal("shikigami")
+                 .then(Commands.literal("list").executes(ctx -> {
+                     ctx.getSource().sendSuccess(() -> Component.literal("Сикигами: divine_dog, nue, toad, great_serpent, max_elephant, rabbit_escape, mahoraga"), false);
+diff --git a/src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java b/src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java
+index e891524..fce4be7 100644
+--- a/src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java
++++ b/src/main/java/ru/jujutsucraft/entities/ShikigamiEntity.java
+@@ -256,6 +256,7 @@ public final class ShikigamiEntity extends TamableAnimal implements GeoEntity {
+             int hits = adaptation.getOrDefault(family, 0) + 1;
+             adaptation.put(family, Math.min(8, hits));
+             adaptationWheelTicks = 60;
++            if (hits == 2 || hits == 4 || hits == 6 || hits == 8) triggerAnim("main", "awakening");
+             float reduction = hits >= 8 ? 0.45F : hits >= 6 ? 0.35F : hits >= 4 ? 0.25F : hits >= 2 ? 0.12F : 0.0F;
+             amount *= (1.0F - reduction);
+             if (level() instanceof ServerLevel server && hits != 1) {
+@@ -331,7 +332,9 @@ public final class ShikigamiEntity extends TamableAnimal implements GeoEntity {
+                 .triggerableAnim("melee_1", RawAnimation.begin().thenPlay("animation." + variantId() + ".m1_2"))
+                 .triggerableAnim("melee_2", RawAnimation.begin().thenPlay("animation." + variantId() + ".m1_3"))
+                 .triggerableAnim("melee_3", RawAnimation.begin().thenPlay("animation." + variantId() + ".m1_4"))
+-                .triggerableAnim("hit_react", RawAnimation.begin().thenPlay("animation." + variantId() + ".hit_react"));
++                .triggerableAnim("hit_react", RawAnimation.begin().thenPlay("animation." + variantId() + ".hit_react"))
++                .triggerableAnim("awakening", RawAnimation.begin().thenPlay("animation." + variantId() + ".awakening"))
++                .triggerableAnim("finisher", RawAnimation.begin().thenPlay("animation." + variantId() + ".finisher"));
+         controllers.add(controller);
+     }
+     private PlayState animation(AnimationState<ShikigamiEntity> state) {
+diff --git a/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java b/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java
+index 67734b8..edde882 100644
+--- a/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java
++++ b/src/main/java/ru/jujutsucraft/entities/ShikigamiService.java
+@@ -23,8 +23,11 @@ public final class ShikigamiService {
+ 
+     public static String activeMarkerKey(String id) { return "active_shikigami_" + id; }
+ 
+-    private static void reconcileLoadedSummons(ServerPlayer player) {
+-        SorcererData data = player.getData(ModAttachments.SORCERER_DATA);
++    /** Called once on login. This is the only full loaded-entity reconciliation pass.
++     * Stage 56 moves reconcileLoadedSummons(player); out of the hot summon path and into login.
++     */
++    public static void reconcileOnLogin(ServerPlayer player) {
++        ShikigamiWorldData registry = ShikigamiWorldData.get(player.serverLevel());
+         java.util.Map<String, ShikigamiEntity> loadedById = new java.util.LinkedHashMap<>();
+         for (net.minecraft.server.level.ServerLevel level : player.getServer().getAllLevels()) {
+             for (Entity entity : level.getAllEntities()) {
+@@ -33,37 +36,46 @@ public final class ShikigamiService {
+                 ShikigamiEntity previous = loadedById.get(summon.variantId());
+                 if (previous == null) {
+                     loadedById.put(summon.variantId(), summon);
+-                } else if (data.selection(activeMarkerKey(summon.variantId())).equals(summon.getUUID().toString())) {
+-                    previous.discard();
+-                    loadedById.put(summon.variantId(), summon);
+                 } else {
+-                    // Stage 54 could create duplicates outside the 96-block query. Keep one stable entity per variant.
+-                    summon.discard();
++                    ShikigamiWorldData.Entry tracked = registry.get(player.getUUID(), summon.variantId());
++                    if (tracked != null && tracked.summon().equals(summon.getUUID())) {
++                        previous.discard();
++                        loadedById.put(summon.variantId(), summon);
++                    } else {
++                        summon.discard();
++                    }
+                 }
+             }
+         }
++        SorcererData data = player.getData(ModAttachments.SORCERER_DATA);
+         boolean changed = false;
+-        for (var entry : loadedById.entrySet()) {
+-            String key = activeMarkerKey(entry.getKey());
+-            String marker = data.selection(key);
+-            if (marker.equals("none") || marker.isBlank()) {
+-                data = data.withSelection(key, entry.getValue().getUUID().toString());
+-                changed = true;
+-            } else if (!marker.equals(entry.getValue().getUUID().toString())) {
+-                // The persistent UUID points to another (possibly unloaded) summon; do not overwrite it.
+-                entry.getValue().discard();
++        for (String id : IDS) {
++            ShikigamiEntity loaded = loadedById.get(id);
++            ShikigamiWorldData.Entry tracked = registry.get(player.getUUID(), id);
++            if (tracked == null && loaded != null) {
++                if (registry.register((net.minecraft.server.level.ServerLevel) loaded.level(), player.getUUID(), loaded.getUUID(), id)) {
++                    tracked = registry.get(player.getUUID(), id);
++                }
++            } else if (tracked != null && loaded != null && !tracked.summon().equals(loaded.getUUID())) {
++                loaded.discard();
++            }
++            String key = activeMarkerKey(id);
++            String oldMarker = data.selection(key);
++            if (tracked != null) {
++                if (!oldMarker.equals(tracked.summon().toString())) { data = data.withSelection(key, tracked.summon().toString()); changed = true; }
++            } else if (registry.hasHistory(player.getUUID(), id) && !oldMarker.equals("none")) {
++                // A Stage 56 registry tombstone confirms the old entity was removed, not merely unloaded.
++                data = data.withSelection(key, "none"); changed = true;
+             }
+         }
+-        if (changed) {
+-            player.setData(ModAttachments.SORCERER_DATA, data);
+-            PlayerSync.sync(player);
+-        }
++        if (changed) { player.setData(ModAttachments.SORCERER_DATA, data); PlayerSync.sync(player); }
+     }
+ 
+     public static void clearActiveMarker(ServerPlayer owner, ShikigamiEntity summon) {
+         if (owner == null || summon == null || summon.getOwnerUUID() == null
+                 || !owner.getUUID().equals(summon.getOwnerUUID())) return;
+         String key = activeMarkerKey(summon.variantId());
++        ShikigamiWorldData.get(owner.serverLevel()).remove(summon.getUUID());
+         SorcererData data = owner.getData(ModAttachments.SORCERER_DATA);
+         if (summon.getUUID().toString().equals(data.selection(key))) {
+             owner.setData(ModAttachments.SORCERER_DATA, data.withSelection(key, "none"));
+@@ -98,14 +110,15 @@ public final class ShikigamiService {
+ 
+     public static int summon(ServerPlayer player, String id) {
+         if (!canUse(player) || !IDS.contains(id)) { player.sendSystemMessage(Component.literal("Этот призыв недоступен.")); return 0; }
+-        reconcileLoadedSummons(player);
+         SorcererData data = player.getData(ModAttachments.SORCERER_DATA);
+         if (id.equals("mahoraga") && !data.selection("tamed_mahoraga").equals("true")) {
+             player.sendSystemMessage(Component.literal("§cМахорагу нельзя призвать до завершения ритуала усмирения. Начни ритуал и победи его вместе со вторым участником."));
+             return 0;
+         }
+         String markerKey = activeMarkerKey(id);
+-        String storedUuid = data.selection(markerKey);
++        ShikigamiWorldData registry = ShikigamiWorldData.get(player.serverLevel());
++        ShikigamiWorldData.Entry trackedEntry = registry.get(player.getUUID(), id);
++        String storedUuid = trackedEntry == null ? data.selection(markerKey) : trackedEntry.summon().toString();
+         if (!storedUuid.equals("none") && !storedUuid.isBlank()) {
+             java.util.UUID summonUuid;
+             try {
+@@ -118,6 +131,7 @@ public final class ShikigamiService {
+                 Entity found = level.getEntity(summonUuid);
+                 if (found instanceof ShikigamiEntity existing && existing.isAlive()
+                         && player.getUUID().equals(existing.getOwnerUUID()) && existing.variantId().equals(id)) {
++                    if (trackedEntry == null) registry.register(level, player.getUUID(), existing.getUUID(), id);
+                     if (level != player.serverLevel()) {
+                         player.sendSystemMessage(Component.literal("§eТвой сикигами находится в другом измерении. Вернись туда или отзови его."));
+                         return 0;
+@@ -157,7 +171,11 @@ public final class ShikigamiService {
+         summon.moveTo(player.getX() + 1.8D, player.getY(), player.getZ() + 1.0D, player.getYRot(), 0.0F);
+         summon.tame(player);
+         if (!player.serverLevel().addFreshEntity(summon)) { player.sendSystemMessage(Component.literal("Мир отклонил призыв.")); return 0; }
++        if (!registry.register(player.serverLevel(), player.getUUID(), summon.getUUID(), id)) {
++            summon.discard(); player.sendSystemMessage(Component.literal("Слот призыва уже занят. Дубликат отменён.")); return 0;
++        }
+         if (!CursedEnergyService.spend(player, cost)) {
++            registry.remove(summon.getUUID());
+             summon.discard();
+             player.sendSystemMessage(Component.literal("Недостаточно CE или техника выгорела."));
+             return 0;
+@@ -176,7 +194,6 @@ public final class ShikigamiService {
+ 
+     public static int startMahoragaRitual(ServerPlayer player) {
+         if (!canUse(player)) { player.sendSystemMessage(Component.literal("Ритуал доступен только Мегуми с техникой Десяти теней.")); return 0; }
+-        reconcileLoadedSummons(player);
+         SorcererData data = player.getData(ModAttachments.SORCERER_DATA);
+         if (data.selection("tamed_mahoraga").equals("true")) { player.sendSystemMessage(Component.literal("Махорага уже усмирён.")); return 0; }
+         boolean anotherSummonActive = IDS.stream().filter(id -> !id.equals("mahoraga"))
+@@ -185,24 +202,17 @@ public final class ShikigamiService {
+             player.sendSystemMessage(Component.literal("Сначала отзови остальные сикигами: ритуал Махораги занимает отдельный слот."));
+             return 0;
+         }
+-        for (net.minecraft.server.level.ServerLevel level : player.getServer().getAllLevels()) {
+-            for (Entity entity : level.getAllEntities()) {
+-                if (entity instanceof ShikigamiEntity existing && existing.variantId().equals("mahoraga")
+-                        && existing.isRitualFor(player.getUUID())) {
+-                    player.setData(ModAttachments.SORCERER_DATA, data.withSelection(activeMarkerKey("mahoraga"), existing.getUUID().toString()));
+-                    player.sendSystemMessage(Component.literal("Ритуал Махораги уже зарегистрирован в мире."));
+-                    return 0;
+-                }
+-            }
++        ShikigamiWorldData registry = ShikigamiWorldData.get(player.serverLevel());
++        ShikigamiWorldData.Entry activeMahoraga = registry.get(player.getUUID(), "mahoraga");
++        if (activeMahoraga != null) {
++            player.sendSystemMessage(Component.literal("Ритуал или призыв Махораги уже зарегистрирован. Не создаю дубликат."));
++            return 0;
+         }
+         String ritualMarker = data.selection(activeMarkerKey("mahoraga"));
+         if (!ritualMarker.equals("none") && !ritualMarker.isBlank()) {
+             player.sendSystemMessage(Component.literal("Ритуал или призыв Махораги уже зарегистрирован. Не создаю дубликат."));
+             return 0;
+         }
+-        boolean existingRitual = !player.serverLevel().getEntitiesOfClass(ShikigamiEntity.class,
+-                player.getBoundingBox().inflate(64.0D), e -> e.variantId().equals("mahoraga") && e.isRitualFor(player.getUUID())).isEmpty();
+-        if (existingRitual) { player.sendSystemMessage(Component.literal("Ритуал Махораги уже идёт рядом.")); return 0; }
+         LivingEntity assistant = player.serverLevel().getEntitiesOfClass(ServerPlayer.class,
+                 player.getBoundingBox().inflate(24.0D), other -> other != player && other.isAlive()).stream().findFirst().orElse(null);
+         if (assistant == null) {
+@@ -223,7 +233,11 @@ public final class ShikigamiService {
+         mahoraga.moveTo(player.getX() + 4.0D, player.getY(), player.getZ() + 2.0D, player.getYRot(), 0.0F);
+         mahoraga.beginRitual(player.getUUID(), assistant.getUUID());
+         if (!player.serverLevel().addFreshEntity(mahoraga)) { player.sendSystemMessage(Component.literal("Мир отклонил ритуал.")); return 0; }
++        if (!registry.register(player.serverLevel(), player.getUUID(), mahoraga.getUUID(), "mahoraga")) {
++            mahoraga.discard(); player.sendSystemMessage(Component.literal("Слот Махораги уже занят. Ритуал отменён.")); return 0;
++        }
+         if (!CursedEnergyService.spend(player, 100)) {
++            registry.remove(mahoraga.getUUID());
+             mahoraga.discard();
+             player.sendSystemMessage(Component.literal("Не удалось списать CE. Ритуал отменён без потери энергии."));
+             return 0;
+@@ -255,6 +269,7 @@ public final class ShikigamiService {
+         }
+         for (ShikigamiEntity summon : owned) {
+             clearActiveMarker(player, summon);
++            ShikigamiWorldData.get(player.serverLevel()).remove(summon.getUUID());
+             summon.discard();
+         }
+         if (!owned.isEmpty()) player.serverLevel().playSound(null, player.blockPosition(), ru.jujutsucraft.registry.ModSounds.COMBAT_ABILITY_RELEASE.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.62F, 0.82F);
+diff --git a/src/main/java/ru/jujutsucraft/entities/ShikigamiWorldData.java b/src/main/java/ru/jujutsucraft/entities/ShikigamiWorldData.java
+new file mode 100644
+index 0000000..2cdb2d7
+--- /dev/null
++++ b/src/main/java/ru/jujutsucraft/entities/ShikigamiWorldData.java
+@@ -0,0 +1,98 @@
++package ru.jujutsucraft.entities;
++
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import java.util.UUID;
++import net.minecraft.core.HolderLookup;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.nbt.ListTag;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.util.datafix.DataFixTypes;
++import net.minecraft.world.level.saveddata.SavedData;
++
++/** World-level index for persistent Ten Shadows summons. Unloaded chunks are not treated as deaths. */
++public final class ShikigamiWorldData extends SavedData {
++    private static final String DATA_ID = "jujutsucraft_shikigami_registry";
++    private static final SavedData.Factory<ShikigamiWorldData> FACTORY =
++            new SavedData.Factory<>(ShikigamiWorldData::new, ShikigamiWorldData::load, DataFixTypes.LEVEL);
++    private final Map<String, Entry> active = new LinkedHashMap<>();
++    private final Set<String> history = new LinkedHashSet<>();
++
++    public record Entry(UUID owner, UUID summon, String variant, String dimension) {}
++
++    private ShikigamiWorldData() {}
++
++    public static ShikigamiWorldData get(ServerLevel level) {
++        return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_ID);
++    }
++
++    private static String key(UUID owner, String variant) { return owner + ":" + variant; }
++
++    public Entry get(UUID owner, String variant) { return active.get(key(owner, variant)); }
++    public boolean hasHistory(UUID owner, String variant) { return history.contains(key(owner, variant)); }
++
++    /** Returns false if another UUID already owns this owner's variant slot. */
++    public boolean register(ServerLevel level, UUID owner, UUID summon, String variant) {
++        String key = key(owner, variant);
++        Entry current = active.get(key);
++        if (current != null && !current.summon().equals(summon)) return false;
++        active.put(key, new Entry(owner, summon, variant, level.dimension().location().toString()));
++        history.add(key);
++        setDirty();
++        return true;
++    }
++
++    public boolean remove(UUID summon) {
++        boolean changed = active.entrySet().removeIf(entry -> entry.getValue().summon().equals(summon));
++        if (changed) setDirty();
++        return changed;
++    }
++
++    public List<Entry> entriesFor(UUID owner) {
++        List<Entry> result = new ArrayList<>();
++        for (Entry entry : active.values()) if (entry.owner().equals(owner)) result.add(entry);
++        return result;
++    }
++
++    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
++        ListTag entries = new ListTag();
++        for (Entry value : active.values()) {
++            CompoundTag row = new CompoundTag();
++            row.putUUID("Owner", value.owner());
++            row.putUUID("Summon", value.summon());
++            row.putString("Variant", value.variant());
++            row.putString("Dimension", value.dimension());
++            entries.add(row);
++        }
++        tag.put("Active", entries);
++        ListTag known = new ListTag();
++        for (String value : history) { CompoundTag row = new CompoundTag(); row.putString("Key", value); known.add(row); }
++        tag.put("History", known);
++        tag.putInt("Schema", 1);
++        return tag;
++    }
++
++    private static ShikigamiWorldData load(CompoundTag tag, HolderLookup.Provider registries) {
++        ShikigamiWorldData data = new ShikigamiWorldData();
++        ListTag entries = tag.getList("Active", 10);
++        for (int i = 0; i < entries.size(); i++) {
++            CompoundTag row = entries.getCompound(i);
++            if (!row.hasUUID("Owner") || !row.hasUUID("Summon")) continue;
++            String variant = row.getString("Variant");
++            if (variant.isBlank()) continue;
++            Entry entry = new Entry(row.getUUID("Owner"), row.getUUID("Summon"), variant, row.getString("Dimension"));
++            data.active.put(key(entry.owner(), variant), entry);
++            data.history.add(key(entry.owner(), variant));
++        }
++        ListTag known = tag.getList("History", 10);
++        for (int i = 0; i < known.size(); i++) {
++            String value = known.getCompound(i).getString("Key");
++            if (!value.isBlank()) data.history.add(value);
++        }
++        return data;
++    }
++}
+diff --git a/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java b/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java
+index 3127d0a..a80ba0f 100644
+--- a/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java
++++ b/src/main/java/ru/jujutsucraft/entities/SorcererNpc.java
+@@ -215,7 +215,7 @@ public final class SorcererNpc extends PathfinderMob implements GeoEntity {
+         if (nextPhase <= combatPhase) return;
+         combatPhase = nextPhase;
+         // Make the phase transition visible through the already registered GeckoLib trigger clips.
+-        this.triggerAnim("locomotion", combatPhase == 3 ? "ability_4" : "ability_3");
++        this.triggerAnim("locomotion", combatPhase == 3 ? "awakening" : "domain_cast");
+ 
+         int duration = combatPhase == 3 ? 20 * 60 : 20 * 35;
+         int amplifier = combatPhase == 3 ? 1 : 0;
+@@ -231,8 +231,18 @@ public final class SorcererNpc extends PathfinderMob implements GeoEntity {
+                 case "finger_curse" -> ParticleTypes.PORTAL;
+                 default -> ParticleTypes.SOUL;
+             };
+-            server.sendParticles(particle, getX(), getY() + getBbHeight() * 0.55D, getZ(),
+-                    combatPhase == 3 ? 64 : 38, 0.8D, 0.75D, 0.8D, 0.075D);
++            double centerY = getY() + getBbHeight() * 0.55D;
++            int ringCount = combatPhase == 3 ? 28 : 18;
++            double radius = combatPhase == 3 ? 2.15D : 1.55D;
++            for (int i = 0; i < ringCount; i++) {
++                double angle = (Math.PI * 2.0D * i) / ringCount;
++                double x = getX() + Math.cos(angle) * radius;
++                double z = getZ() + Math.sin(angle) * radius;
++                server.sendParticles(particle, x, centerY, z, 2, 0.08D, 0.18D, 0.08D, 0.025D);
++                server.sendParticles(ParticleTypes.END_ROD, x, centerY + 0.35D, z, 1, 0.03D, 0.12D, 0.03D, 0.01D);
++            }
++            server.sendParticles(ParticleTypes.SOUL, getX(), centerY, getZ(), combatPhase == 3 ? 48 : 26,
++                    0.42D, 0.75D, 0.42D, 0.055D);
+             server.playSound(null, blockPosition(), ru.jujutsucraft.registry.ModSounds.AMBIENT_AWAKENING_ENERGY.get(), SoundSource.HOSTILE,
+                     combatPhase == 3 ? 0.78F : 0.58F, combatPhase == 3 ? 0.82F : 1.08F);
+             Component announcement = Component.literal(getName().getString()
+@@ -589,6 +599,9 @@ public final class SorcererNpc extends PathfinderMob implements GeoEntity {
+         locomotion.triggerableAnim("ability_2", RawAnimation.begin().thenPlay("animation." + variantId() + ".ability_2"));
+         locomotion.triggerableAnim("ability_3", RawAnimation.begin().thenPlay("animation." + variantId() + ".ability_3"));
+         locomotion.triggerableAnim("ability_4", RawAnimation.begin().thenPlay("animation." + variantId() + ".ability_4"));
++        locomotion.triggerableAnim("domain_cast", RawAnimation.begin().thenPlay("animation." + variantId() + ".domain_cast"));
++        locomotion.triggerableAnim("awakening", RawAnimation.begin().thenPlay("animation." + variantId() + ".awakening"));
++        locomotion.triggerableAnim("finisher", RawAnimation.begin().thenPlay("animation." + variantId() + ".finisher"));
+         controllers.add(locomotion);
+     }
+ 
+diff --git a/src/main/java/ru/jujutsucraft/events/GameEvents.java b/src/main/java/ru/jujutsucraft/events/GameEvents.java
+index 1f4f98a..d303a43 100644
+--- a/src/main/java/ru/jujutsucraft/events/GameEvents.java
++++ b/src/main/java/ru/jujutsucraft/events/GameEvents.java
+@@ -8,6 +8,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+ import ru.jujutsucraft.combat.DefenseService;
+ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
++import net.neoforged.neoforge.event.tick.ServerTickEvent;
+ import ru.jujutsucraft.achievements.AchievementService;
+ import ru.jujutsucraft.combat.CombatService;
+ import ru.jujutsucraft.combat.ActionService;
+@@ -22,6 +23,11 @@ import ru.jujutsucraft.quests.QuestService;
+ public final class GameEvents {
+     private GameEvents() {}
+ 
++    @SubscribeEvent
++    public static void onServerTick(ServerTickEvent.Post event) {
++        ru.jujutsucraft.quests.WorldStoryDirector.tick(event.getServer());
++    }
++
+     @SubscribeEvent
+     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+         if (event.getEntity() instanceof ServerPlayer player) {
+@@ -32,6 +38,7 @@ public final class GameEvents {
+                     java.util.Map.entry("m1_combo_step", 0), java.util.Map.entry("m1_ready_tick", 0),
+                     java.util.Map.entry("m1_combo_reset_tick", 0), java.util.Map.entry("m2_ready_tick", 0)));
+             if (!clean.equals(data)) player.setData(ModAttachments.SORCERER_DATA, clean);
++            ru.jujutsucraft.entities.ShikigamiService.reconcileOnLogin(player);
+             PlayerSync.sync(player);
+         }
+     }
+@@ -118,6 +125,7 @@ public final class GameEvents {
+     public static void onLivingDeath(LivingDeathEvent event) {
+         if (event.getEntity() instanceof ru.jujutsucraft.entities.ShikigamiEntity fallen
+                 && fallen.getOwnerUUID() != null && fallen.level() instanceof net.minecraft.server.level.ServerLevel level) {
++            ru.jujutsucraft.entities.ShikigamiWorldData.get(level).remove(fallen.getUUID());
+             ServerPlayer owner = level.getServer().getPlayerList().getPlayer(fallen.getOwnerUUID());
+             if (owner != null) ru.jujutsucraft.entities.ShikigamiService.clearActiveMarker(owner, fallen);
+         }
+@@ -139,6 +147,7 @@ public final class GameEvents {
+             if (totalKills >= 25) AchievementService.unlock(player, "hunter_25");
+             if (totalKills >= 100) AchievementService.unlock(player, "hunter_100");
+             if (event.getEntity() instanceof ru.jujutsucraft.entities.SorcererNpc npc) {
++                ru.jujutsucraft.quests.WorldStoryDirector.onBossDefeated(player, npc);
+                 ru.jujutsucraft.reputation.ReputationService.onDefeat(player, npc);
+                 ru.jujutsucraft.codex.CursedCodexService.discoverBoss(player, npc.variantId());
+                 ru.jujutsucraft.tools.BossDropService.onDefeat(player, npc);
+diff --git a/src/main/java/ru/jujutsucraft/quests/WorldStoryData.java b/src/main/java/ru/jujutsucraft/quests/WorldStoryData.java
+new file mode 100644
+index 0000000..d7bd28b
+--- /dev/null
++++ b/src/main/java/ru/jujutsucraft/quests/WorldStoryData.java
+@@ -0,0 +1,138 @@
++package ru.jujutsucraft.quests;
++
++import java.util.LinkedHashMap;
++import java.util.LinkedHashSet;
++import java.util.Map;
++import java.util.Set;
++import java.util.UUID;
++import net.minecraft.core.HolderLookup;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.nbt.ListTag;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.util.datafix.DataFixTypes;
++import net.minecraft.world.level.saveddata.SavedData;
++
++/** Persistent server-world state for the shared Shibuya campaign. */
++public final class WorldStoryData extends SavedData {
++    private static final String DATA_ID = "jujutsucraft_world_story";
++    private static final int SCHEMA = 1;
++    private static final SavedData.Factory<WorldStoryData> FACTORY =
++            new SavedData.Factory<>(WorldStoryData::new, WorldStoryData::load, DataFixTypes.LEVEL);
++
++    private String phase = "INACTIVE";
++    private long phaseStartedAt;
++    private String currentEvent = "none";
++    private String currentOutcome = "PENDING";
++    private boolean encounterSpawned;
++    private final Set<UUID> participants = new LinkedHashSet<>();
++    private final Set<UUID> contributors = new LinkedHashSet<>();
++    private final Map<String, String> outcomes = new LinkedHashMap<>();
++
++    private WorldStoryData() {}
++
++    public static WorldStoryData get(ServerLevel level) {
++        return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_ID);
++    }
++
++    public String phase() { return phase; }
++    public long phaseStartedAt() { return phaseStartedAt; }
++    public String currentEvent() { return currentEvent; }
++    public String currentOutcome() { return currentOutcome; }
++    public int participantCount() { return participants.size(); }
++    public boolean encounterSpawned() { return encounterSpawned; }
++    public void markEncounterSpawned() { if (!encounterSpawned) { encounterSpawned = true; setDirty(); } }
++    public boolean hasParticipant(UUID id) { return participants.contains(id); }
++    public boolean hasContributor(UUID id) { return contributors.contains(id); }
++    public String outcome(String event) { return outcomes.getOrDefault(event, "NOT_RESOLVED"); }
++
++    public void begin(long now) {
++        phase = "PRELUDE";
++        currentEvent = "shibuya_warning";
++        phaseStartedAt = now;
++        currentOutcome = "PENDING";
++        participants.clear();
++        contributors.clear();
++        encounterSpawned = false;
++        setDirty();
++    }
++
++    public boolean join(UUID player) {
++        boolean changed = participants.add(player);
++        if (changed) setDirty();
++        return changed;
++    }
++
++    public boolean recordIntervention(UUID player) {
++        if (!participants.contains(player)) return false;
++        boolean changed = contributors.add(player);
++        if (changed) { currentOutcome = "PLAYER_INTERVENTION_RECORDED"; setDirty(); }
++        return changed;
++    }
++
++    public void resolveAndAdvance(long now) {
++        if (phase.equals("INACTIVE") || phase.equals("COMPLETE")) return;
++        String resolved = !contributors.isEmpty() ? "PLAYER_INTERVENTION"
++                : participants.isEmpty() ? "NPC_AUTONOMOUS_NO_PLAYERS" : "NPC_AUTONOMOUS_PLAYERS_DID_NOT_CHANGE_OUTCOME";
++        outcomes.put(currentEvent, resolved);
++        String next = switch (phase) {
++            case "PRELUDE" -> "GOJO_SEALED";
++            case "GOJO_SEALED" -> "DAGON_BATTLE";
++            case "DAGON_BATTLE" -> "MAHITO_BATTLE";
++            case "MAHITO_BATTLE" -> "AFTERMATH";
++            case "AFTERMATH" -> "COMPLETE";
++            default -> "COMPLETE";
++        };
++        phase = next;
++        currentEvent = switch (next) {
++            case "GOJO_SEALED" -> "gojo_sealed";
++            case "DAGON_BATTLE" -> "dagon_confrontation";
++            case "MAHITO_BATTLE" -> "yuji_vs_mahito";
++            case "AFTERMATH" -> "shibuya_aftermath";
++            default -> "complete";
++        };
++        phaseStartedAt = now;
++        currentOutcome = "PENDING";
++        participants.clear();
++        contributors.clear();
++        encounterSpawned = false;
++        setDirty();
++    }
++
++    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
++        tag.putInt("Schema", SCHEMA);
++        tag.putString("Phase", phase);
++        tag.putLong("PhaseStartedAt", phaseStartedAt);
++        tag.putString("CurrentEvent", currentEvent);
++        tag.putString("CurrentOutcome", currentOutcome);
++        tag.putBoolean("EncounterSpawned", encounterSpawned);
++        ListTag joined = new ListTag();
++        for (UUID id : participants) { CompoundTag row = new CompoundTag(); row.putUUID("Player", id); joined.add(row); }
++        tag.put("Participants", joined);
++        ListTag changed = new ListTag();
++        for (UUID id : contributors) { CompoundTag row = new CompoundTag(); row.putUUID("Player", id); changed.add(row); }
++        tag.put("Contributors", changed);
++        ListTag resolved = new ListTag();
++        outcomes.forEach((event, outcome) -> { CompoundTag row = new CompoundTag(); row.putString("Event", event); row.putString("Outcome", outcome); resolved.add(row); });
++        tag.put("Outcomes", resolved);
++        return tag;
++    }
++
++    private static WorldStoryData load(CompoundTag tag, HolderLookup.Provider registries) {
++        WorldStoryData data = new WorldStoryData();
++        data.phase = tag.getString("Phase").isBlank() ? "INACTIVE" : tag.getString("Phase");
++        data.phaseStartedAt = Math.max(0L, tag.getLong("PhaseStartedAt"));
++        data.currentEvent = tag.getString("CurrentEvent").isBlank() ? "none" : tag.getString("CurrentEvent");
++        data.currentOutcome = tag.getString("CurrentOutcome").isBlank() ? "PENDING" : tag.getString("CurrentOutcome");
++        data.encounterSpawned = tag.getBoolean("EncounterSpawned");
++        ListTag joined = tag.getList("Participants", 10);
++        for (int i = 0; i < joined.size(); i++) if (joined.getCompound(i).hasUUID("Player")) data.participants.add(joined.getCompound(i).getUUID("Player"));
++        ListTag changed = tag.getList("Contributors", 10);
++        for (int i = 0; i < changed.size(); i++) if (changed.getCompound(i).hasUUID("Player")) data.contributors.add(changed.getCompound(i).getUUID("Player"));
++        ListTag resolved = tag.getList("Outcomes", 10);
++        for (int i = 0; i < resolved.size(); i++) {
++            CompoundTag row = resolved.getCompound(i);
++            if (!row.getString("Event").isBlank()) data.outcomes.put(row.getString("Event"), row.getString("Outcome"));
++        }
++        return data;
++    }
++}
+diff --git a/src/main/java/ru/jujutsucraft/quests/WorldStoryDirector.java b/src/main/java/ru/jujutsucraft/quests/WorldStoryDirector.java
+new file mode 100644
+index 0000000..95426fe
+--- /dev/null
++++ b/src/main/java/ru/jujutsucraft/quests/WorldStoryDirector.java
+@@ -0,0 +1,150 @@
++package ru.jujutsucraft.quests;
++
++import java.util.List;
++import net.minecraft.core.BlockPos;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.MobSpawnType;
++import net.minecraft.world.level.levelgen.Heightmap;
++import ru.jujutsucraft.entities.ModEntities;
++import ru.jujutsucraft.entities.SorcererNpc;
++
++/** One persistent director per server world. Player tasks are opt-in; NPC outcomes resolve on schedule. */
++public final class WorldStoryDirector {
++    private static final long PRELUDE_TICKS = 20L * 60L;
++    private static final long GOJO_TICKS = 20L * 90L;
++    private static final long BATTLE_TICKS = 20L * 180L;
++    private static final long AFTERMATH_TICKS = 20L * 60L;
++    private WorldStoryDirector() {}
++
++    public static void tick(MinecraftServer server) {
++        ServerLevel world = server.overworld();
++        long now = world.getGameTime();
++        if (now % 20L != 0L) return;
++        WorldStoryData data = WorldStoryData.get(world);
++        long duration = duration(data.phase());
++        if (duration <= 0L || now - data.phaseStartedAt() < duration) return;
++        String oldPhase = data.phase();
++        data.resolveAndAdvance(now);
++        String outcome = data.outcome(eventFor(oldPhase));
++        announce(server, transitionMessage(data.phase(), outcome));
++    }
++
++    public static boolean start(ServerLevel world) {
++        WorldStoryData data = WorldStoryData.get(world);
++        if (!data.phase().equals("INACTIVE") && !data.phase().equals("COMPLETE")) return false;
++        data.begin(world.getGameTime());
++        announce(world.getServer(), "§5[СИБУЯ] §fНачалась мировая сюжетная арка. Используй §b/jcraft story join§f, чтобы участвовать.");
++        return true;
++    }
++
++    public static boolean join(ServerPlayer player) {
++        if (!player.serverLevel().dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) {
++            player.sendSystemMessage(Component.literal("§cК событиям Сибуи можно присоединиться только в обычном мире."));
++            return false;
++        }
++        WorldStoryData data = WorldStoryData.get(player.serverLevel());
++        if (data.phase().equals("INACTIVE") || data.phase().equals("COMPLETE")) {
++            player.sendSystemMessage(Component.literal("§7Сейчас нет активной мировой сюжетной операции."));
++            return false;
++        }
++        boolean added = data.join(player.getUUID());
++        player.sendSystemMessage(Component.literal("§d[СИБУЯ] §fТы зарегистрирован в событии: §b" + data.currentEvent()));
++        player.sendSystemMessage(Component.literal("§7Участие учитывается отдельно от личной кампании из 36 глав."));
++        if (!data.encounterSpawned() && data.phase().equals("DAGON_BATTLE")
++                && spawnEncounter(player, List.of("dagon", "megumi", "yuji"))) data.markEncounterSpawned();
++        if (!data.encounterSpawned() && data.phase().equals("MAHITO_BATTLE")
++                && spawnEncounter(player, List.of("mahito", "yuji"))) data.markEncounterSpawned();
++        return added;
++    }
++
++    public static String status(ServerLevel world) {
++        WorldStoryData data = WorldStoryData.get(world);
++        return "Сибуя: " + data.phase() + " | событие: " + data.currentEvent()
++                + " | участников: " + data.participantCount() + " | исход: " + data.currentOutcome();
++    }
++
++    public static void onBossDefeated(ServerPlayer player, SorcererNpc npc) {
++        WorldStoryData data = WorldStoryData.get(player.serverLevel());
++        boolean target = (data.phase().equals("DAGON_BATTLE") && npc.variantId().equals("dagon"))
++                || (data.phase().equals("MAHITO_BATTLE") && npc.variantId().equals("mahito"));
++        if (target && data.recordIntervention(player.getUUID())) {
++            player.sendSystemMessage(Component.literal("§a[СИБУЯ] Твоё вмешательство изменило ход локального столкновения."));
++        }
++    }
++
++    private static boolean spawnEncounter(ServerPlayer player, List<String> actors) {
++        ServerLevel level = player.serverLevel();
++        boolean bossAvailable = loadedActorExists(level, actors.get(0));
++        for (String id : actors) {
++            if (loadedActorExists(level, id)) continue;
++            EntityType<?> raw = ModEntities.byId(id);
++            if (raw == null) continue;
++            @SuppressWarnings("unchecked") EntityType<SorcererNpc> type = (EntityType<SorcererNpc>) raw;
++            for (int attempt = 0; attempt < 8; attempt++) {
++                double angle = player.getRandom().nextDouble() * Math.PI * 2.0D;
++                double distance = 7.0D + player.getRandom().nextDouble() * 5.0D;
++                BlockPos rough = BlockPos.containing(player.getX() + Math.cos(angle) * distance, player.getY(), player.getZ() + Math.sin(angle) * distance);
++                if (!level.hasChunkAt(rough)) continue;
++                BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, rough);
++                if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
++                        || !level.getFluidState(pos).isEmpty() || !level.getBlockState(pos.below()).isSolid()
++                        || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
++                Entity entity = type.create(level);
++                if (entity == null) break;
++                entity.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player.getYRot(), 0.0F);
++                if (level.addFreshEntity(entity)) { if (id.equals(actors.get(0))) bossAvailable = true; break; }
++                entity.discard();
++            }
++        }
++        return bossAvailable;
++    }
++
++    private static boolean loadedActorExists(ServerLevel level, String id) {
++        for (Entity entity : level.getAllEntities()) {
++            if (entity instanceof SorcererNpc npc && npc.isAlive() && npc.variantId().equals(id)) return true;
++        }
++        return false;
++    }
++
++    private static long duration(String phase) {
++        return switch (phase) {
++            case "PRELUDE" -> PRELUDE_TICKS;
++            case "GOJO_SEALED" -> GOJO_TICKS;
++            case "DAGON_BATTLE", "MAHITO_BATTLE" -> BATTLE_TICKS;
++            case "AFTERMATH" -> AFTERMATH_TICKS;
++            default -> 0L;
++        };
++    }
++
++    private static String eventFor(String phase) {
++        return switch (phase) {
++            case "PRELUDE" -> "shibuya_warning";
++            case "GOJO_SEALED" -> "gojo_sealed";
++            case "DAGON_BATTLE" -> "dagon_confrontation";
++            case "MAHITO_BATTLE" -> "yuji_vs_mahito";
++            case "AFTERMATH" -> "shibuya_aftermath";
++            default -> "none";
++        };
++    }
++
++    private static String transitionMessage(String phase, String outcome) {
++        String text = switch (phase) {
++            case "GOJO_SEALED" -> "Годжо запечатан. Барьерная ситуация изменилась; операция продолжается.";
++            case "DAGON_BATTLE" -> "Началось столкновение с Дагоном. Игроки могут вмешаться; NPC не ждут бесконечно.";
++            case "MAHITO_BATTLE" -> "Началась линия Итадори против Махито. Пропуск события не останавливает сюжет.";
++            case "AFTERMATH" -> "Основные столкновения завершены. Мир переходит к последствиям Сибуи.";
++            case "COMPLETE" -> "Мировая арка Сибуи завершена. Итоги сохранены в мире.";
++            default -> "Сюжетная операция Сибуи продолжается.";
++        };
++        return "§5[СИБУЯ] §f" + text + " §8(исход прошлого события: " + outcome + ")";
++    }
++
++    private static void announce(MinecraftServer server, String message) {
++        for (ServerPlayer player : server.getPlayerList().getPlayers()) player.sendSystemMessage(Component.literal(message));
++    }
++}
+diff --git a/src/main/resources/assets/jujutsucraft/animations/civilian_shopkeeper.animation.json b/src/main/resources/assets/jujutsucraft/animations/civilian_shopkeeper.animation.json
+index b72b434..7ae305a 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/civilian_shopkeeper.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/civilian_shopkeeper.animation.json
+@@ -1233,6 +1233,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.civilian_shopkeeper.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.civilian_shopkeeper.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.civilian_shopkeeper.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/civilian_student.animation.json b/src/main/resources/assets/jujutsucraft/animations/civilian_student.animation.json
+index 33d5b93..d08acfb 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/civilian_student.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/civilian_student.animation.json
+@@ -1430,6 +1430,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.civilian_student.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.civilian_student.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.civilian_student.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/civilian_worker.animation.json b/src/main/resources/assets/jujutsucraft/animations/civilian_worker.animation.json
+index 75da076..5451324 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/civilian_worker.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/civilian_worker.animation.json
+@@ -1233,6 +1233,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.civilian_worker.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.civilian_worker.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.civilian_worker.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/contract_board.animation.json b/src/main/resources/assets/jujutsucraft/animations/contract_board.animation.json
+index 7c17643..f594c64 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/contract_board.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/contract_board.animation.json
+@@ -154,6 +154,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.contract_board.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"frame_top": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.contract_board.awakening": {"loop": false, "animation_length": 0.7, "bones": {"frame_top": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.contract_board.finisher": {"loop": false, "animation_length": 0.9, "bones": {"frame_top": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/dagon.animation.json b/src/main/resources/assets/jujutsucraft/animations/dagon.animation.json
+index 72282f9..ba010d1 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/dagon.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/dagon.animation.json
+@@ -1006,6 +1006,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.dagon.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.dagon.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.dagon.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/divine_dog.animation.json b/src/main/resources/assets/jujutsucraft/animations/divine_dog.animation.json
+index f5bdad9..7649108 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/divine_dog.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/divine_dog.animation.json
+@@ -601,6 +601,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.divine_dog.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.divine_dog.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.divine_dog.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/dragon_bone.animation.json b/src/main/resources/assets/jujutsucraft/animations/dragon_bone.animation.json
+index 4d72310..a27100c 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/dragon_bone.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/dragon_bone.animation.json
+@@ -142,6 +142,60 @@
+           }
+         }
+       }
++    },
++    "animation.dragon_bone.finisher": {
++      "loop": false,
++      "animation_length": 0.9,
++      "bones": {
++        "handle": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        },
++        "core": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        }
++      }
+     }
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/finger_curse.animation.json b/src/main/resources/assets/jujutsucraft/animations/finger_curse.animation.json
+index 2d3a8f1..1cbb4e3 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/finger_curse.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/finger_curse.animation.json
+@@ -915,6 +915,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.finger_curse.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.finger_curse.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.finger_curse.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/gojo.animation.json b/src/main/resources/assets/jujutsucraft/animations/gojo.animation.json
+index f7f1883..c50ee1a 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/gojo.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/gojo.animation.json
+@@ -1342,6 +1342,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.gojo.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.gojo.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.gojo.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/great_serpent.animation.json b/src/main/resources/assets/jujutsucraft/animations/great_serpent.animation.json
+index 9aff6c4..9d12c95 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/great_serpent.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/great_serpent.animation.json
+@@ -620,6 +620,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.great_serpent.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.great_serpent.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.great_serpent.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/hanami.animation.json b/src/main/resources/assets/jujutsucraft/animations/hanami.animation.json
+index 95cb251..7e18c87 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/hanami.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/hanami.animation.json
+@@ -1006,6 +1006,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.hanami.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.hanami.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.hanami.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/independent_sorcerer.animation.json b/src/main/resources/assets/jujutsucraft/animations/independent_sorcerer.animation.json
+index bdc0ae9..a5eef3b 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/independent_sorcerer.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/independent_sorcerer.animation.json
+@@ -1323,6 +1323,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.independent_sorcerer.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.independent_sorcerer.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.independent_sorcerer.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/inverted_spear.animation.json b/src/main/resources/assets/jujutsucraft/animations/inverted_spear.animation.json
+index 2c3f4bd..5fada9f 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/inverted_spear.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/inverted_spear.animation.json
+@@ -142,6 +142,60 @@
+           }
+         }
+       }
++    },
++    "animation.inverted_spear.finisher": {
++      "loop": false,
++      "animation_length": 0.9,
++      "bones": {
++        "spear_tip": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        },
++        "shaft": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        }
++      }
+     }
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/jogo.animation.json b/src/main/resources/assets/jujutsucraft/animations/jogo.animation.json
+index b89d913..2c922be 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/jogo.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/jogo.animation.json
+@@ -915,6 +915,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.jogo.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.jogo.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.jogo.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/mahito.animation.json b/src/main/resources/assets/jujutsucraft/animations/mahito.animation.json
+index 1336351..bee76a4 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/mahito.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/mahito.animation.json
+@@ -1579,6 +1579,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.mahito.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.mahito.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.mahito.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/mahoraga.animation.json b/src/main/resources/assets/jujutsucraft/animations/mahoraga.animation.json
+index d9b2f69..67a3bcc 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/mahoraga.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/mahoraga.animation.json
+@@ -648,6 +648,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.mahoraga.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.mahoraga.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.mahoraga.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/max_elephant.animation.json b/src/main/resources/assets/jujutsucraft/animations/max_elephant.animation.json
+index 95b8995..d509b21 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/max_elephant.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/max_elephant.animation.json
+@@ -601,6 +601,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.max_elephant.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.max_elephant.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.max_elephant.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/megumi.animation.json b/src/main/resources/assets/jujutsucraft/animations/megumi.animation.json
+index b71d8dd..7765c89 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/megumi.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/megumi.animation.json
+@@ -1342,6 +1342,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.megumi.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.megumi.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.megumi.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/nue.animation.json b/src/main/resources/assets/jujutsucraft/animations/nue.animation.json
+index d369831..edd61b7 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/nue.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/nue.animation.json
+@@ -620,6 +620,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.nue.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.nue.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.nue.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/playful_cloud.animation.json b/src/main/resources/assets/jujutsucraft/animations/playful_cloud.animation.json
+index 9e51d94..3c09d79 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/playful_cloud.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/playful_cloud.animation.json
+@@ -142,6 +142,84 @@
+           }
+         }
+       }
++    },
++    "animation.playful_cloud.finisher": {
++      "loop": false,
++      "animation_length": 0.9,
++      "bones": {
++        "head_left": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        },
++        "head_right": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        },
++        "handle": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        }
++      }
+     }
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/rabbit_escape.animation.json b/src/main/resources/assets/jujutsucraft/animations/rabbit_escape.animation.json
+index 0731655..1c1242e 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/rabbit_escape.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/rabbit_escape.animation.json
+@@ -601,6 +601,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.rabbit_escape.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.rabbit_escape.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.rabbit_escape.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/slaughter_demon.animation.json b/src/main/resources/assets/jujutsucraft/animations/slaughter_demon.animation.json
+index f08ea79..21997f9 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/slaughter_demon.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/slaughter_demon.animation.json
+@@ -142,6 +142,36 @@
+           }
+         }
+       }
++    },
++    "animation.slaughter_demon.finisher": {
++      "loop": false,
++      "animation_length": 0.9,
++      "bones": {
++        "blade": {
++          "rotation": {
++            "0.0": [
++              0,
++              0,
++              0
++            ],
++            "0.22": [
++              -12,
++              0,
++              0
++            ],
++            "0.48": [
++              28,
++              0,
++              0
++            ],
++            "0.82": [
++              0,
++              0,
++              0
++            ]
++          }
++        }
++      }
+     }
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/sorcerer_student.animation.json b/src/main/resources/assets/jujutsucraft/animations/sorcerer_student.animation.json
+index 178346a..9c86364 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/sorcerer_student.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/sorcerer_student.animation.json
+@@ -1411,6 +1411,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.sorcerer_student.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.sorcerer_student.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.sorcerer_student.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/sorcerer_teacher.animation.json b/src/main/resources/assets/jujutsucraft/animations/sorcerer_teacher.animation.json
+index 865800e..6cb84d5 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/sorcerer_teacher.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/sorcerer_teacher.animation.json
+@@ -1342,6 +1342,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.sorcerer_teacher.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.sorcerer_teacher.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.sorcerer_teacher.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/toad.animation.json b/src/main/resources/assets/jujutsucraft/animations/toad.animation.json
+index caef97c..45198e5 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/toad.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/toad.animation.json
+@@ -601,6 +601,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.toad.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.toad.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.toad.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/tool_vendor.animation.json b/src/main/resources/assets/jujutsucraft/animations/tool_vendor.animation.json
+index a2e3556..f2e64a0 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/tool_vendor.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/tool_vendor.animation.json
+@@ -1233,6 +1233,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.tool_vendor.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.tool_vendor.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.tool_vendor.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/src/main/resources/assets/jujutsucraft/animations/yuji.animation.json b/src/main/resources/assets/jujutsucraft/animations/yuji.animation.json
+index e44c426..a3b3a2c 100644
+--- a/src/main/resources/assets/jujutsucraft/animations/yuji.animation.json
++++ b/src/main/resources/assets/jujutsucraft/animations/yuji.animation.json
+@@ -1430,6 +1430,9 @@
+           }
+         }
+       }
+-    }
++    },
++    "animation.yuji.domain_cast": {"loop": false, "animation_length": 0.8, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.25": [-10, 0, 0], "0.55": [8, 0, 0], "0.8": [0, 0, 0]}}}},
++    "animation.yuji.awakening": {"loop": false, "animation_length": 0.7, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.2": [-14, 0, 0], "0.45": [9, 0, 0], "0.7": [0, 0, 0]}}}},
++    "animation.yuji.finisher": {"loop": false, "animation_length": 0.9, "bones": {"body": {"rotation": {"0.0": [0, 0, 0], "0.3": [-18, 0, 0], "0.55": [26, 0, 0], "0.9": [0, 0, 0]}}}}
+   }
+ }
+diff --git a/tools/validate_boss_phases.py b/tools/validate_boss_phases.py
+index 33a3aea..97a592c 100644
+--- a/tools/validate_boss_phases.py
++++ b/tools/validate_boss_phases.py
+@@ -10,7 +10,7 @@ checks = {
+     'only curse boss roster receives phases': 'private boolean isBossVariant()' in src and all(f'"{x}"' in src[src.index('private boolean isBossVariant()'):src.index('private float phaseDamage') ] for x in ('mahito','jogo','hanami','dagon','finger_curse')),
+     'phase transitions announce to nearby players': 'player.sendSystemMessage(announcement)' in src,
+     'phase three gains a short defensive window': 'MobEffects.DAMAGE_RESISTANCE, 20 * 18' in src,
+-    'phase transition triggers a synced boss animation': 'this.triggerAnim("locomotion", combatPhase == 3 ? "ability_4" : "ability_3")' in src,
++    'phase transition triggers a synced bespoke awakening/domain animation': 'this.triggerAnim("locomotion", combatPhase == 3 ? "awakening" : "domain_cast")' in src,
+     'signature damage scales by phase': 'private float phaseDamage(float baseDamage)' in src and 'phaseDamage(6.0F)' in src,
+     'signature range scales by phase': 'private double phaseRadius(double baseRadius)' in src and 'phaseRadius(5.0D)' in src,
+     'phase attack cooldowns remain bounded': 'Math.max(20 * 5' in src and 'Math.max(20 * 8' in src,
+diff --git a/tools/validate_stage56_shikigami_registry.py b/tools/validate_stage56_shikigami_registry.py
+new file mode 100644
+index 0000000..8bdfee3
+--- /dev/null
++++ b/tools/validate_stage56_shikigami_registry.py
+@@ -0,0 +1,33 @@
++#!/usr/bin/env python3
++"""Static regression checks for Stage 56 world-persistent shikigami registry."""
++from pathlib import Path
++ROOT = Path(__file__).resolve().parents[1]
++service = (ROOT / 'src/main/java/ru/jujutsucraft/entities/ShikigamiService.java').read_text(encoding='utf-8')
++registry = (ROOT / 'src/main/java/ru/jujutsucraft/entities/ShikigamiWorldData.java').read_text(encoding='utf-8')
++events = (ROOT / 'src/main/java/ru/jujutsucraft/events/GameEvents.java').read_text(encoding='utf-8')
++summon_body = service.split('public static int summon(ServerPlayer player, String id)', 1)[1].split('public static int startMahoragaRitual', 1)[0]
++checks = {
++    'world-level SavedData factory': 'SavedData.Factory<ShikigamiWorldData>' in registry and 'getDataStorage().computeIfAbsent' in registry,
++    'registry persists owner and summon UUIDs': 'row.putUUID("Owner"' in registry and 'row.putUUID("Summon"' in registry,
++    'registry persists dimension identity': 'row.putString("Dimension"' in registry,
++    'unloaded summon is not treated as dead': 'active' in registry and 'remove(UUID summon)' in registry,
++    'tombstone history distinguishes confirmed death from legacy marker': 'history' in registry and 'hasHistory' in registry,
++    'registry rejects a second summon in the same variant slot': 'if (current != null && !current.summon().equals(summon)) return false;' in registry,
++    'login reconciliation is the only full-world entity scan': 'reconcileOnLogin' in service and 'getAllEntities()' in service,
++    'summon path does not run full-world reconciliation': 'reconcileOnLogin' not in summon_body and 'getAllEntities()' not in summon_body,
++    'login invokes one-time reconciliation': 'ShikigamiService.reconcileOnLogin(player)' in events,
++    'death clears registry even while owner is offline': 'ShikigamiWorldData.get(level).remove(fallen.getUUID())' in events,
++    'online death also clears owner attachment marker': 'clearActiveMarker(owner, fallen)' in events,
++    'summon registers only after successful entity insertion': service.index('addFreshEntity(summon)') < service.index('registry.register(player.serverLevel(), player.getUUID(), summon.getUUID(), id)'),
++    'failed CE charge rolls back registry and entity': 'registry.remove(summon.getUUID());\n            summon.discard();' in service,
++    'Mahoraga ritual uses persistent registry': 'registry.register(player.serverLevel(), player.getUUID(), mahoraga.getUUID(), "mahoraga")' in service,
++    'failed Mahoraga CE charge rolls back registry and entity': 'registry.remove(mahoraga.getUUID());\n            mahoraga.discard();' in service,
++    'cross-dimension lookup uses UUID without scanning every entity': 'level.getEntity(summonUuid)' in service,
++    'dismiss removes registry entries for loaded summons': 'ShikigamiWorldData.get(player.serverLevel()).remove(summon.getUUID())' in service,
++    'Mahoraga remains exclusive': 'mahoragaActive' in service and 'id.equals("mahoraga") && active > 0' in service,
++}
++for name, passed in checks.items():
++    print(('PASS' if passed else 'FAIL') + ' | ' + name)
++print(f'Stage 56 shikigami registry checks: {sum(checks.values())}/{len(checks)}')
++if not all(checks.values()):
++    raise SystemExit(1)
+diff --git a/tools/validate_stage56b_world_story_visuals.py b/tools/validate_stage56b_world_story_visuals.py
+new file mode 100644
+index 0000000..0087b0a
+--- /dev/null
++++ b/tools/validate_stage56b_world_story_visuals.py
+@@ -0,0 +1,58 @@
++#!/usr/bin/env python3
++"""Static regression checks for Stage 56B shared story, VFX and animation coverage."""
++from __future__ import annotations
++import json
++from pathlib import Path
++
++root = Path(__file__).resolve().parents[1]
++java = root / "src/main/java/ru/jujutsucraft"
++data = (java / "quests/WorldStoryData.java").read_text(encoding="utf-8")
++director = (java / "quests/WorldStoryDirector.java").read_text(encoding="utf-8")
++events = (java / "events/GameEvents.java").read_text(encoding="utf-8")
++commands = (java / "commands/JujutsuCommands.java").read_text(encoding="utf-8")
++npc = (java / "entities/SorcererNpc.java").read_text(encoding="utf-8")
++shiki = (java / "entities/ShikigamiEntity.java").read_text(encoding="utf-8")
++checks = {
++    "world campaign uses world-level SavedData": "SavedData.Factory<WorldStoryData>" in data and "getDataStorage().computeIfAbsent" in data,
++    "story phase and timestamp persist": 'tag.putString("Phase", phase)' in data and 'tag.putLong("PhaseStartedAt", phaseStartedAt)' in data,
++    "participant and contributor sets persist": 'tag.put("Participants", joined)' in data and 'tag.put("Contributors", changed)' in data,
++    "event outcomes persist": 'tag.put("Outcomes", resolved)' in data,
++    "phase transitions are finite and explicit": all(x in data for x in ('"PRELUDE" -> "GOJO_SEALED"','"GOJO_SEALED" -> "DAGON_BATTLE"','"DAGON_BATTLE" -> "MAHITO_BATTLE"','"MAHITO_BATTLE" -> "AFTERMATH"')),
++    "NPC fallback resolves events without participants": 'NPC_AUTONOMOUS_NO_PLAYERS' in data,
++    "player intervention is recorded separately": 'recordIntervention' in data and 'PLAYER_INTERVENTION' in data,
++    "director ticks from server tick rather than per-player encounter loop": 'WorldStoryDirector.tick(event.getServer())' in events and 'ServerTickEvent.Post' in events,
++    "story participation is opt-in": 'WorldStoryDirector.join' in commands,
++    "story start is permission-gated": 'Commands.literal("start").requires(source -> source.hasPermission(2))' in commands,
++    "Dagon encounter has unique actor roster": 'List.of("dagon", "megumi", "yuji")' in director,
++    "Mahito encounter has unique actor roster": 'List.of("mahito", "yuji")' in director,
++    "encounter spawn state persists across reconnects": 'tag.putBoolean("EncounterSpawned", encounterSpawned)' in data and 'data.encounterSpawned = tag.getBoolean("EncounterSpawned")' in data,
++    "one encounter spawn per story phase prevents reconnect duplicates": '!data.encounterSpawned()' in director and 'data.markEncounterSpawned()' in director,
++    "loaded named NPCs are reused instead of duplicated": 'loadedActorExists' in director and 'level.getAllEntities()' in director,
++    "boss defeat updates only a joined participant": 'data.recordIntervention(player.getUUID())' in director,
++    "NPC boss phase triggers bespoke animation clips": '"domain_cast"' in npc and '"awakening"' in npc,
++    "boss phase VFX uses layered ring particles": 'ParticleTypes.END_ROD' in npc and 'ringCount' in npc,
++    "Mahoraga adaptation stages trigger visual animation": 'triggerAnim("main", "awakening")' in shiki,
++}
++assets = root / "src/main/resources/assets/jujutsucraft"
++models = {p.name.removesuffix('.geo.json'): p for p in (assets / 'geo').glob('*.geo.json')}
++anims = {p.name.removesuffix('.animation.json'): p for p in (assets / 'animations').glob('*.animation.json')}
++clip_errors = []
++entity_ids = {"yuji", "megumi", "gojo", "mahito", "jogo", "hanami", "dagon", "finger_curse", "tool_vendor", "contract_board", "civilian_worker", "civilian_student", "civilian_shopkeeper", "sorcerer_student", "sorcerer_teacher", "independent_sorcerer", "divine_dog", "nue", "toad", "great_serpent", "max_elephant", "rabbit_escape", "mahoraga"}
++for entity_id in sorted(entity_ids & set(models) & set(anims)):
++    payload = json.loads(anims[entity_id].read_text(encoding='utf-8'))
++    clips = payload.get('animations', {})
++    for clip in ('domain_cast', 'awakening', 'finisher'):
++        name = f'animation.{entity_id}.{clip}'
++        if name not in clips:
++            clip_errors.append(f'{entity_id}: missing {clip}')
++        else:
++            known = {b['name'] for g in json.loads(models[entity_id].read_text(encoding='utf-8'))['minecraft:geometry'] for b in g['bones']}
++            if any(b not in known for b in clips[name].get('bones', {})):
++                clip_errors.append(f'{entity_id}: {clip} references unknown bone')
++checks["all matched models have domain/awakening/finisher clips"] = not clip_errors and len(entity_ids & set(models) & set(anims)) == len(entity_ids)
++failed = [name for name, ok in checks.items() if not ok]
++for name, ok in checks.items(): print(("PASS" if ok else "FAIL") + " | " + name)
++if clip_errors:
++    for error in clip_errors: print("FAIL | " + error)
++print(f"Stage 56B checks: {len(checks)-len(failed)}/{len(checks)}")
++if failed: raise SystemExit(1)
